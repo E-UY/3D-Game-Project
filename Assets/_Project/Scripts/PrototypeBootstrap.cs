@@ -1,0 +1,626 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+public class PrototypeBootstrap : MonoBehaviour
+{
+    public bool buildOnAwake = true;
+
+    private Transform world;
+    private Material floorMaterial;
+    private Material wallMaterial;
+    private Material platformMaterial;
+    private Material accentMaterial;
+    private Material magentaMaterial;
+    private Material enemyMaterial;
+    private Material playerMaterial;
+    private Material weaponMaterial;
+    private Material goalMaterial;
+    private PrototypePlayer playerController;
+    private PlayerHealth playerHealth;
+
+    private void Awake()
+    {
+        if (buildOnAwake)
+            Build();
+    }
+
+    public void Build()
+    {
+        if (GameObject.Find("VectorRunWorld") != null)
+            return;
+
+        world = new GameObject("VectorRunWorld").transform;
+        ConfigureRendering();
+        CreateMaterials();
+
+        BuildEnvironment();
+        BuildPlayer();
+        BuildEnemies();
+        BuildGoal();
+        BuildHud();
+    }
+
+    private void ConfigureRendering()
+    {
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.015f, 0.02f, 0.06f);
+        RenderSettings.fogDensity = 0.008f;
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.11f, 0.08f, 0.18f);
+
+        GameObject sunObject = new GameObject("Moonlight");
+        Light sun = sunObject.AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.intensity = 1.2f;
+        sun.color = new Color(0.55f, 0.7f, 1f);
+        sun.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+        sun.transform.SetParent(world);
+
+        CreatePointLight(
+            "MagentaLight",
+            new Vector3(-8f, 4f, 18f),
+            new Color(1f, 0.08f, 0.55f),
+            7f,
+            5f
+        );
+
+        CreatePointLight(
+            "CyanLight",
+            new Vector3(8f, 5f, 27f),
+            new Color(0.05f, 0.7f, 1f),
+            8f,
+            6f
+        );
+    }
+
+    private void CreatePointLight(
+        string name,
+        Vector3 position,
+        Color color,
+        float range,
+        float intensity)
+    {
+        GameObject lightObject = new GameObject(name);
+        lightObject.transform.SetParent(world);
+        lightObject.transform.position = position;
+
+        Light point = lightObject.AddComponent<Light>();
+        point.type = LightType.Point;
+        point.color = color;
+        point.range = range;
+        point.intensity = intensity;
+    }
+
+    private void CreateMaterials()
+    {
+        floorMaterial = MakeMaterial(
+            "Floor",
+            new Color(0.045f, 0.05f, 0.09f)
+        );
+
+        wallMaterial = MakeMaterial(
+            "Wall",
+            new Color(0.09f, 0.08f, 0.15f)
+        );
+
+        platformMaterial = MakeMaterial(
+            "Platform",
+            new Color(0.12f, 0.16f, 0.26f)
+        );
+
+        accentMaterial = MakeMaterial(
+            "CyanAccent",
+            new Color(0.02f, 0.75f, 1f),
+            3f
+        );
+
+        magentaMaterial = MakeMaterial(
+            "MagentaAccent",
+            new Color(1f, 0.08f, 0.55f),
+            3f
+        );
+
+        enemyMaterial = MakeMaterial(
+            "Enemy",
+            new Color(1f, 0.06f, 0.22f),
+            1.5f
+        );
+
+        playerMaterial = MakeMaterial(
+            "Player",
+            new Color(0.5f, 0.6f, 1f)
+        );
+
+        weaponMaterial = MakeMaterial(
+            "Weapon",
+            new Color(0.03f, 0.03f, 0.04f)
+        );
+
+        goalMaterial = MakeMaterial(
+            "Goal",
+            new Color(1f, 0.65f, 0.05f),
+            2f
+        );
+    }
+
+    private Material MakeMaterial(
+        string materialName,
+        Color color,
+        float emissionStrength = 0f)
+    {
+        Shader shader = null;
+
+        if (GraphicsSettings.currentRenderPipeline != null)
+            shader = Shader.Find("Universal Render Pipeline/Lit");
+
+        if (shader == null)
+            shader = Shader.Find("Standard");
+
+        if (shader == null)
+            shader = Shader.Find("Universal Render Pipeline/Lit");
+
+        if (shader == null)
+            shader = Shader.Find("Sprites/Default");
+
+        if (shader == null)
+            shader = Shader.Find("Hidden/InternalErrorShader");
+
+        Material material = new Material(shader);
+        material.name = materialName;
+
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", color);
+
+        if (material.HasProperty("_Color"))
+            material.SetColor("_Color", color);
+
+        if (emissionStrength > 0f &&
+            material.HasProperty("_EmissionColor"))
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor(
+                "_EmissionColor",
+                color * emissionStrength
+            );
+        }
+
+        return material;
+    }
+
+    private void BuildEnvironment()
+    {
+        CreateBlock(
+            "StartFloor",
+            new Vector3(0f, -0.5f, -11f),
+            new Vector3(18f, 1f, 18f),
+            floorMaterial
+        );
+
+        CreateBlock(
+            "MovementCorridor",
+            new Vector3(0f, -0.5f, 2f),
+            new Vector3(18f, 1f, 8f),
+            floorMaterial
+        );
+
+        CreateBlock(
+            "CombatArena",
+            new Vector3(0f, -0.5f, 20f),
+            new Vector3(30f, 1f, 24f),
+            floorMaterial
+        );
+
+        CreateBlock(
+            "ExitPlatform",
+            new Vector3(0f, -0.5f, 48f),
+            new Vector3(20f, 1f, 20f),
+            floorMaterial
+        );
+
+        CreateBlock(
+            "LeftBoundary",
+            new Vector3(-16f, 3f, 20f),
+            new Vector3(1f, 7f, 80f),
+            wallMaterial
+        );
+
+        CreateBlock(
+            "RightBoundary",
+            new Vector3(16f, 3f, 20f),
+            new Vector3(1f, 7f, 80f),
+            wallMaterial
+        );
+
+        CreateBlock(
+            "LowPlatform",
+            new Vector3(-8f, 1.5f, 17f),
+            new Vector3(6f, 3f, 6f),
+            platformMaterial
+        );
+
+        CreateBlock(
+            "HighPlatform",
+            new Vector3(8f, 3f, 24f),
+            new Vector3(6f, 6f, 6f),
+            platformMaterial
+        );
+
+        CreateBlock(
+            "ArenaCenter",
+            new Vector3(0f, 1.5f, 28f),
+            new Vector3(7f, 3f, 5f),
+            platformMaterial
+        );
+
+        CreateRamp(
+            "ArenaRamp",
+            new Vector3(-3f, 0.4f, 13f),
+            new Vector3(8f, 0.8f, 7f),
+            -15f,
+            platformMaterial
+        );
+
+        CreateBlock(
+            "BlastJumpStart",
+            new Vector3(0f, 0.12f, 31.2f),
+            new Vector3(8f, 0.25f, 1.2f),
+            accentMaterial
+        );
+
+        CreateBlock(
+            "BlastJumpLanding",
+            new Vector3(0f, 0.12f, 38.8f),
+            new Vector3(8f, 0.25f, 1.2f),
+            accentMaterial
+        );
+
+        CreateBlock(
+            "ExitTower",
+            new Vector3(0f, 3f, 57.5f),
+            new Vector3(8f, 6f, 1f),
+            wallMaterial
+        );
+
+        CreateBlock(
+            "CyanPillar",
+            new Vector3(-11f, 3f, 24f),
+            new Vector3(1.5f, 6f, 1.5f),
+            accentMaterial
+        );
+
+        CreateBlock(
+            "MagentaPillar",
+            new Vector3(11f, 3f, 16f),
+            new Vector3(1.5f, 6f, 1.5f),
+            magentaMaterial
+        );
+    }
+
+    private GameObject CreateBlock(
+        string objectName,
+        Vector3 position,
+        Vector3 scale,
+        Material material)
+    {
+        GameObject block = GameObject.CreatePrimitive(
+            PrimitiveType.Cube
+        );
+
+        block.name = objectName;
+        block.transform.SetParent(world);
+        block.transform.position = position;
+        block.transform.localScale = scale;
+
+        Renderer renderer = block.GetComponent<Renderer>();
+        renderer.sharedMaterial = material;
+
+        return block;
+    }
+
+    private GameObject CreateRamp(
+        string objectName,
+        Vector3 position,
+        Vector3 scale,
+        float angle,
+        Material material)
+    {
+        GameObject ramp = CreateBlock(
+            objectName,
+            position,
+            scale,
+            material
+        );
+
+        ramp.transform.rotation = Quaternion.Euler(angle, 0f, 0f);
+        return ramp;
+    }
+
+    private void BuildPlayer()
+    {
+        GameObject player = new GameObject("Player");
+        player.tag = "Player";
+        player.transform.SetParent(world);
+        player.transform.position = new Vector3(0f, 1.1f, -16f);
+
+        CharacterController controller =
+            player.AddComponent<CharacterController>();
+
+        controller.height = 1.8f;
+        controller.radius = 0.35f;
+        controller.center = new Vector3(0f, 0.9f, 0f);
+        controller.stepOffset = 0.35f;
+
+        playerController = player.AddComponent<PrototypePlayer>();
+
+        GameObject cameraObject = new GameObject("Main Camera");
+        cameraObject.transform.SetParent(player.transform);
+        cameraObject.transform.localPosition = new Vector3(
+            0f,
+            1.55f,
+            0f
+        );
+
+        Camera playerCamera = cameraObject.AddComponent<Camera>();
+        playerCamera.tag = "MainCamera";
+        playerCamera.clearFlags = CameraClearFlags.SolidColor;
+        playerCamera.fieldOfView = 90f;
+        playerCamera.nearClipPlane = 0.05f;
+        playerCamera.backgroundColor = new Color(
+            0.01f,
+            0.01f,
+            0.03f
+        );
+
+        cameraObject.AddComponent<AudioListener>();
+        playerController.playerCamera = playerCamera;
+
+        playerHealth = player.AddComponent<PlayerHealth>();
+        playerHealth.respawnPoint = player.transform.position;
+
+        GameObject weapon = new GameObject("Impulse Shotgun");
+        weapon.transform.SetParent(cameraObject.transform);
+        weapon.transform.localPosition = new Vector3(
+            0.35f,
+            -0.28f,
+            0.55f
+        );
+
+        ImpulseShotgun shotgun = weapon.AddComponent<ImpulseShotgun>();
+        shotgun.playerCamera = playerCamera;
+        shotgun.player = playerController;
+
+        GameObject weaponBody = GameObject.CreatePrimitive(
+            PrimitiveType.Cube
+        );
+
+        weaponBody.name = "ShotgunBody";
+        weaponBody.transform.SetParent(weapon.transform);
+        weaponBody.transform.localPosition = Vector3.zero;
+        weaponBody.transform.localRotation = Quaternion.identity;
+        weaponBody.transform.localScale = new Vector3(
+            0.18f,
+            0.18f,
+            0.65f
+        );
+        weaponBody.GetComponent<Renderer>().sharedMaterial =
+            weaponMaterial;
+
+        Collider weaponCollider =
+            weaponBody.GetComponent<Collider>();
+
+        if (weaponCollider != null)
+            Destroy(weaponCollider);
+    }
+
+    private void BuildEnemies()
+    {
+        CreateTarget(
+            "Target_Left",
+            new Vector3(-7f, 4.2f, 17f),
+            35f
+        );
+
+        CreateTarget(
+            "Target_Right",
+            new Vector3(7f, 1f, 18f),
+            35f
+        );
+
+        CreateTarget(
+            "Target_High",
+            new Vector3(8f, 7.2f, 24f),
+            50f
+        );
+
+        GameObject chaser = GameObject.CreatePrimitive(
+            PrimitiveType.Capsule
+        );
+
+        chaser.name = "ChaserEnemy";
+        chaser.transform.SetParent(world);
+        chaser.transform.position = new Vector3(
+            0f,
+            1.1f,
+            22f
+        );
+        chaser.GetComponent<Renderer>().sharedMaterial =
+            enemyMaterial;
+
+        // Replace the capsule collider with a CharacterController
+        // so the chaser walks on floors and stops at walls.
+        DestroyImmediate(chaser.GetComponent<Collider>());
+        CharacterController chaserController =
+            chaser.AddComponent<CharacterController>();
+        chaserController.height = 2f;
+        chaserController.radius = 0.5f;
+        chaserController.center = Vector3.zero;
+
+        TargetHealth chaserHealth =
+            chaser.AddComponent<TargetHealth>();
+        chaserHealth.maxHealth = 80f;
+
+        ChaserEnemy chaserLogic =
+            chaser.AddComponent<ChaserEnemy>();
+        chaserLogic.target = playerController.transform;
+        chaserLogic.playerHealth = playerHealth;
+    }
+
+    private void CreateTarget(
+        string objectName,
+        Vector3 position,
+        float healthAmount)
+    {
+        GameObject target = GameObject.CreatePrimitive(
+            PrimitiveType.Capsule
+        );
+
+        target.name = objectName;
+        target.transform.SetParent(world);
+        target.transform.position = position;
+        target.transform.localScale = Vector3.one * 1.1f;
+        target.GetComponent<Renderer>().sharedMaterial =
+            enemyMaterial;
+
+        Rigidbody body = target.AddComponent<Rigidbody>();
+        body.mass = 2f;
+        body.constraints = RigidbodyConstraints.FreezeRotation;
+
+        TargetHealth health = target.AddComponent<TargetHealth>();
+        health.maxHealth = healthAmount;
+        health.body = body;
+    }
+
+    private void BuildGoal()
+    {
+        GameObject goal = CreateBlock(
+            "ExtractionZone",
+            new Vector3(0f, 1.5f, 54f),
+            new Vector3(10f, 3f, 1f),
+            goalMaterial
+        );
+
+        BoxCollider collider = goal.GetComponent<BoxCollider>();
+        collider.isTrigger = true;
+
+        goal.AddComponent<GoalTrigger>();
+    }
+
+    private void BuildHud()
+    {
+        GameObject canvasObject = new GameObject("HUD");
+        canvasObject.transform.SetParent(world);
+
+        Canvas canvas = canvasObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+        CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280f, 720f);
+
+        canvasObject.AddComponent<GraphicRaycaster>();
+
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        Text crosshair = CreateText(
+            canvasObject.transform,
+            "Crosshair",
+            "+",
+            font,
+            28,
+            TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0.5f, 0.5f),
+            Vector2.zero,
+            new Vector2(80f, 80f),
+            Color.white
+        );
+
+        Text status = CreateText(
+            canvasObject.transform,
+            "Status",
+            "VECTOR//RUN  |  HP 100",
+            font,
+            20,
+            TextAnchor.UpperLeft,
+            new Vector2(0f, 1f),
+            new Vector2(0f, 1f),
+            new Vector2(0f, 1f),
+            new Vector2(24f, -22f),
+            new Vector2(600f, 40f),
+            Color.white
+        );
+
+        Text instructions = CreateText(
+            canvasObject.transform,
+            "Instructions",
+            "WASD move  |  Shift sprint  |  Space jump  |  LMB impulse shot",
+            font,
+            16,
+            TextAnchor.UpperLeft,
+            new Vector2(0f, 0f),
+            new Vector2(0f, 0f),
+            new Vector2(0f, 0f),
+            new Vector2(24f, 24f),
+            new Vector2(900f, 40f),
+            new Color(0.7f, 0.8f, 1f)
+        );
+
+        Text message = CreateText(
+            canvasObject.transform,
+            "Message",
+            "Reach the extraction zone.",
+            font,
+            24,
+            TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.72f),
+            new Vector2(0.5f, 0.72f),
+            new Vector2(0.5f, 0.5f),
+            Vector2.zero,
+            new Vector2(800f, 60f),
+            new Color(1f, 0.72f, 0.2f)
+        );
+
+        PrototypeHUD hud = canvasObject.AddComponent<PrototypeHUD>();
+        hud.healthText = status;
+        hud.messageText = message;
+        hud.crosshair = crosshair;
+
+        hud.SetPlayerHealth(playerHealth);
+    }
+
+    private Text CreateText(
+        Transform parent,
+        string objectName,
+        string content,
+        Font font,
+        int fontSize,
+        TextAnchor alignment,
+        Vector2 anchorMin,
+        Vector2 anchorMax,
+        Vector2 pivot,
+        Vector2 anchoredPosition,
+        Vector2 sizeDelta,
+        Color color)
+    {
+        GameObject textObject = new GameObject(objectName);
+        textObject.transform.SetParent(parent, false);
+
+        Text text = textObject.AddComponent<Text>();
+        text.text = content;
+        text.font = font;
+        text.fontSize = fontSize;
+        text.alignment = alignment;
+        text.color = color;
+
+        RectTransform rect = text.rectTransform;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.pivot = pivot;
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = sizeDelta;
+
+        return text;
+    }
+}

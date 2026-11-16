@@ -1,0 +1,77 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class ImpulseShotgun : MonoBehaviour
+{
+    public Camera playerCamera;
+    public PrototypePlayer player;
+    public float range = 60f;
+    public float damage = 50f;
+    public float playerImpulse = 13f;
+    public float enemyImpulse = 18f;
+    public float fireCooldown = 0.35f;
+    public float upwardBias = 0.4f;
+
+    private float nextFireTime;
+
+    private void Update()
+    {
+        if (Mouse.current != null &&
+            !Cursor.visible &&
+            Mouse.current.leftButton.wasPressedThisFrame &&
+            Time.time >= nextFireTime)
+        {
+            Fire();
+        }
+    }
+
+    private void Fire()
+    {
+        nextFireTime = Time.time + fireCooldown;
+
+        Vector3 origin = playerCamera.transform.position;
+        Vector3 direction = playerCamera.transform.forward;
+
+        Debug.DrawRay(origin, direction * range, Color.cyan, 0.2f);
+
+        if (!Physics.Raycast(
+                origin,
+                direction,
+                out RaycastHit hit,
+                range,
+                ~0,
+                QueryTriggerInteraction.Ignore))
+        {
+            return;
+        }
+
+        TargetHealth target =
+            hit.collider.GetComponentInParent<TargetHealth>();
+
+        if (target != null)
+        {
+            target.TakeDamage(
+                damage,
+                direction * enemyImpulse,
+                hit.point
+            );
+        }
+        else if (hit.rigidbody != null &&
+                 !hit.rigidbody.isKinematic)
+        {
+            hit.rigidbody.AddForceAtPosition(
+                direction * enemyImpulse,
+                hit.point,
+                ForceMode.Impulse
+            );
+        }
+
+        if (player != null)
+        {
+            Vector3 recoilDirection =
+                (-direction + Vector3.up * upwardBias).normalized;
+
+            player.AddImpulse(recoilDirection * playerImpulse);
+        }
+    }
+}
