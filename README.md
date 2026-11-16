@@ -1,9 +1,9 @@
 # 3D Platform Shooter Game Prototype
 
 Group Members:
-Elijah
-Khalid 
-Pranith
+Elijah,
+Khalid,
+Pranith,
 Dred
 
 Small first-person movement shooter prototype for Unity 6000.5.9f1.
