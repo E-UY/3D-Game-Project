@@ -19,7 +19,7 @@ The project uses GitHub through normal Git/GitHub Desktop workflows and does not
 - Mouse: look
 - Left Shift: sprint
 - Space: jump
-- Left mouse: impulse shotgun
+- Left mouse: impulse shotgun (launches player back as well)
 - Escape: release or lock the cursor
 
 Shoot the floor or walls to launch yourself across the gap. Shoot red targets to destroy them. Reach the yellow extraction zone.
@@ -44,6 +44,3 @@ The repository root is this folder. Use GitHub Desktop or the command line:
     git remote add origin https://github.com/YOUR_USERNAME/VectorRunPrototype.git
     git push -u origin main
 
-Do not commit Unity's Library, Temp, Obj, Build, Logs, or UserSettings folders. The included .gitignore handles those folders.
-
-For team work, pull before editing, commit small changes, and avoid having two people edit the same Unity scene at the same time.
