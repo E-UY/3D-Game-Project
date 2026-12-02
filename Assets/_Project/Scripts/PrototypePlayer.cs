@@ -11,10 +11,25 @@ public class PrototypePlayer : MonoBehaviour
     public float mouseSensitivity = 0.08f;
     public float impulseDamping = 8f;
 
+    [Header("Camera feel")]
+    public float baseFov = 90f;
+    public float sprintFov = 100f;
+    public float launchFov = 110f;
+    public float fovLerpSpeed = 8f;
+    public float kickRecoverSpeed = 25f;
+    public float headBobAmount = 0.05f;
+    public float headBobFrequency = 9f;
+
     private CharacterController controller;
     private Vector3 verticalVelocity;
     private Vector3 impulse;
     private float cameraPitch;
+
+    private float cameraKick;
+    private float bobTimer;
+    private Vector3 cameraRestPosition;
+    private bool isSprinting;
+    private bool isMoving;
 
     private void Awake()
     {
@@ -23,20 +38,24 @@ public class PrototypePlayer : MonoBehaviour
         Cursor.visible = false;
     }
 
+    private void Start()
+    {
+        if (playerCamera != null)
+        {
+            cameraRestPosition = playerCamera.transform.localPosition;
+            baseFov = playerCamera.fieldOfView;
+        }
+    }
+
     private void Update()
     {
+        // Pause / main menu / win screen own the mouse while open.
+        if (GameMenu.IsOpen)
+            return;
+
         Look();
         Move();
-
-        if (Keyboard.current != null &&
-            Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            bool lockCursor = Cursor.visible;
-            Cursor.visible = !lockCursor;
-            Cursor.lockState = lockCursor
-                ? CursorLockMode.Locked
-                : CursorLockMode.None;
-        }
+        UpdateCameraFeel();
     }
 
     private void Look()
@@ -63,9 +82,6 @@ public class PrototypePlayer : MonoBehaviour
 
         cameraPitch -= mouseY;
         cameraPitch = Mathf.Clamp(cameraPitch, -85f, 85f);
-
-        playerCamera.transform.localRotation =
-            Quaternion.Euler(cameraPitch, 0f, 0f);
     }
 
     private void Move()
@@ -99,6 +115,9 @@ public class PrototypePlayer : MonoBehaviour
             (keyboard.leftShiftKey.isPressed ||
              keyboard.rightShiftKey.isPressed);
 
+        isMoving = grounded && direction.sqrMagnitude > 0.01f;
+        isSprinting = sprinting && isMoving;
+
         float speed = sprinting
             ? sprintSpeed
             : walkSpeed;
@@ -127,9 +146,62 @@ public class PrototypePlayer : MonoBehaviour
         controller.Move(movement * Time.deltaTime);
     }
 
+    // Camera movement beyond basic mouse look:
+    // recoil kick, head bob while walking, FOV punch when sprinting/launching.
+    private void UpdateCameraFeel()
+    {
+        if (playerCamera == null)
+            return;
+
+        cameraKick = Mathf.MoveTowards(
+            cameraKick, 0f, kickRecoverSpeed * Time.deltaTime);
+
+        playerCamera.transform.localRotation =
+            Quaternion.Euler(cameraPitch - cameraKick, 0f, 0f);
+
+        Vector3 bobOffset = Vector3.zero;
+
+        if (isMoving)
+        {
+            bobTimer += Time.deltaTime * headBobFrequency *
+                (isSprinting ? 1.4f : 1f);
+
+            bobOffset = new Vector3(
+                Mathf.Cos(bobTimer * 0.5f) * headBobAmount * 0.5f,
+                Mathf.Sin(bobTimer) * headBobAmount,
+                0f);
+        }
+        else
+        {
+            bobTimer = 0f;
+        }
+
+        playerCamera.transform.localPosition = Vector3.Lerp(
+            playerCamera.transform.localPosition,
+            cameraRestPosition + bobOffset,
+            12f * Time.deltaTime);
+
+        float targetFov = baseFov;
+
+        if (impulse.magnitude > 6f)
+            targetFov = launchFov;
+        else if (isSprinting)
+            targetFov = sprintFov;
+
+        playerCamera.fieldOfView = Mathf.Lerp(
+            playerCamera.fieldOfView,
+            targetFov,
+            fovLerpSpeed * Time.deltaTime);
+    }
+
     public void AddImpulse(Vector3 force)
     {
         impulse += force;
+    }
+
+    public void AddCameraKick(float degrees)
+    {
+        cameraKick += degrees;
     }
 
     public void ResetMotion()

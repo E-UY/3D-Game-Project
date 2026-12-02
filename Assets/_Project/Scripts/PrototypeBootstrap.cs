@@ -38,7 +38,9 @@ public class PrototypeBootstrap : MonoBehaviour
         BuildPlayer();
         BuildEnemies();
         BuildGoal();
+        BuildObstacles();
         BuildHud();
+        BuildMenus();
     }
 
     private void ConfigureRendering()
@@ -72,6 +74,40 @@ public class PrototypeBootstrap : MonoBehaviour
             8f,
             6f
         );
+
+        // Spotlight #3: marks the extraction zone so players know where to go.
+        CreateSpotLight(
+            "ExtractionSpot",
+            new Vector3(0f, 12f, 50f),
+            new Vector3(0f, 0f, 54f),
+            new Color(1f, 0.75f, 0.2f),
+            25f,
+            45f,
+            15f
+        );
+    }
+
+    private void CreateSpotLight(
+        string name,
+        Vector3 position,
+        Vector3 lookAt,
+        Color color,
+        float range,
+        float angle,
+        float intensity)
+    {
+        GameObject lightObject = new GameObject(name);
+        lightObject.transform.SetParent(world);
+        lightObject.transform.position = position;
+        lightObject.transform.LookAt(lookAt);
+
+        Light spot = lightObject.AddComponent<Light>();
+        spot.type = LightType.Spot;
+        spot.color = color;
+        spot.range = range;
+        spot.spotAngle = angle;
+        spot.intensity = intensity;
+        spot.shadows = LightShadows.Soft;
     }
 
     private void CreatePointLight(
@@ -389,6 +425,7 @@ public class PrototypeBootstrap : MonoBehaviour
         ImpulseShotgun shotgun = weapon.AddComponent<ImpulseShotgun>();
         shotgun.playerCamera = playerCamera;
         shotgun.player = playerController;
+        shotgun.recoil = weapon.AddComponent<WeaponRecoil>();
 
         GameObject weaponBody = GameObject.CreatePrimitive(
             PrimitiveType.Cube
@@ -506,6 +543,113 @@ public class PrototypeBootstrap : MonoBehaviour
         goal.AddComponent<GoalTrigger>();
     }
 
+    private void BuildObstacles()
+    {
+        // Laser gate sweeping across the movement corridor.
+        CreateLaserGate(
+            "LaserGate_Corridor",
+            new Vector3(-6.5f, 1.25f, 3f),
+            new Vector3(6.5f, 1.25f, 3f),
+            2.2f,
+            0f
+        );
+
+        // Two out-of-sync gates guarding the extraction zone.
+        CreateLaserGate(
+            "LaserGate_ExitA",
+            new Vector3(-7f, 1.25f, 44f),
+            new Vector3(7f, 1.25f, 44f),
+            1.8f,
+            0f
+        );
+
+        CreateLaserGate(
+            "LaserGate_ExitB",
+            new Vector3(7f, 1.25f, 49f),
+            new Vector3(-7f, 1.25f, 49f),
+            1.5f,
+            0.7f
+        );
+
+        // Floating beacon above the goal (animated bob + pulse).
+        GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        beacon.name = "ExtractionBeacon";
+        beacon.transform.SetParent(world);
+        beacon.transform.position = new Vector3(0f, 5f, 54f);
+        beacon.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
+        beacon.transform.localScale = Vector3.one * 1.2f;
+        beacon.GetComponent<Renderer>().sharedMaterial = goalMaterial;
+        Destroy(beacon.GetComponent<Collider>());
+
+        AnimationFactory.PlayLooping(
+            beacon,
+            AnimationFactory.CreateBobPulseClip(
+                "BeaconBob",
+                beacon.transform.localPosition,
+                beacon.transform.localScale,
+                0.6f,
+                0.25f,
+                1.2f
+            )
+        );
+    }
+
+    private void CreateLaserGate(
+        string objectName,
+        Vector3 from,
+        Vector3 to,
+        float secondsOneWay,
+        float startOffset)
+    {
+        GameObject gate = CreateBlock(
+            objectName,
+            from,
+            new Vector3(4f, 2.5f, 0.3f),
+            magentaMaterial
+        );
+
+        gate.GetComponent<BoxCollider>().isTrigger = true;
+        gate.AddComponent<Rigidbody>();
+        gate.AddComponent<LaserGate>();
+
+        // A little glow that travels with the gate.
+        GameObject glow = new GameObject(objectName + "_Glow");
+        glow.transform.SetParent(gate.transform, false);
+        Light light = glow.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.08f, 0.55f);
+        light.range = 5f;
+        light.intensity = 3f;
+
+        AnimationFactory.PlayLooping(
+            gate,
+            AnimationFactory.CreateSlideClip(
+                objectName + "_Slide",
+                gate.transform.localPosition,
+                gate.transform.localPosition + (to - from),
+                secondsOneWay
+            ),
+            startOffset
+        );
+    }
+
+    private void BuildMenus()
+    {
+        GameObject canvasObject = new GameObject("Menus");
+        canvasObject.transform.SetParent(world);
+
+        Canvas canvas = canvasObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 10; // draw above the HUD
+
+        CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280f, 720f);
+
+        canvasObject.AddComponent<GraphicRaycaster>();
+        canvasObject.AddComponent<GameMenu>();
+    }
+
     private void BuildHud()
     {
         GameObject canvasObject = new GameObject("HUD");
@@ -555,7 +699,7 @@ public class PrototypeBootstrap : MonoBehaviour
         Text instructions = CreateText(
             canvasObject.transform,
             "Instructions",
-            "WASD move  |  Shift sprint  |  Space jump  |  LMB impulse shot",
+            "WASD move  |  Shift sprint  |  Space jump  |  LMB impulse shot  |  Esc pause",
             font,
             16,
             TextAnchor.UpperLeft,

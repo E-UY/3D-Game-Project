@@ -45,6 +45,9 @@ public class PlayerHealth : MonoBehaviour
 
         CurrentHealth = maxHealth;
 
+        if (GameMenu.Instance != null)
+            GameMenu.Instance.RegisterDeath();
+
         PrototypePlayer player = GetComponent<PrototypePlayer>();
 
         if (player != null)

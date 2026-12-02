@@ -11,3 +11,16 @@
 9. Ambient light set to Flat mode so the configured ambient colour applies; camera clears to solid colour.
 10. Shader lookup has extra fallbacks to avoid a null-shader crash in builds.
 11. "EXTRACTION COMPLETE" message stays on screen; magenta pillar uses a magenta material.
+
+# Menus, animation, obstacles (rubric pass)
+
+New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
+
+1. GameMenu: main menu, controls, pause (Esc, freezes time), win screen with stats. Restart skips the title screen.
+2. Escape is now owned by the pause menu (removed the old cursor toggle from PrototypePlayer).
+3. PrototypePlayer: camera recoil kick, head bob, sprint/launch FOV. Ignores input while a menu is open.
+4. ImpulseShotgun: ignores input while a menu is open (so clicking PLAY doesn't fire), triggers camera kick + weapon recoil.
+5. AnimationFactory: builds legacy AnimationClips at runtime and plays them with the Animation component.
+6. LaserGate: kinematic trigger hazard; 3 gates (corridor + 2 at the exit) slide via animation clips.
+7. Extraction beacon: bobbing/pulsing cube above the goal. Spotlight on the goal (third light type).
+8. TargetHealth.AliveCount feeds the HUD's HOSTILES counter and the win screen.
