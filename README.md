@@ -27,6 +27,7 @@ The project uses GitHub through normal Git/GitHub Desktop workflows and does not
 - Space: jump
 - Left mouse: impulse shotgun (launches player back as well)
 - Escape: pause menu
+- P: photo mode (freezes the game; fly the camera with WASD + mouse, Space/Ctrl up/down, Shift fast, H hides the hint, P again to exit)
 
 Shoot the floor or walls to launch yourself across the gap. Shoot red targets to destroy them. Dodge the magenta laser gates. Reach the yellow extraction zone.
 

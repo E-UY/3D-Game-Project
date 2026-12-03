@@ -49,8 +49,8 @@ public class PrototypePlayer : MonoBehaviour
 
     private void Update()
     {
-        // Pause / main menu / win screen own the mouse while open.
-        if (GameMenu.IsOpen)
+        // Pause / main menu / win screen / photo mode own the mouse while open.
+        if (GameMenu.IsOpen || PhotoMode.Active || PhotoMode.ToggledThisFrame)
             return;
 
         Look();

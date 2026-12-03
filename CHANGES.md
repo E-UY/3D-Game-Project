@@ -24,3 +24,9 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
 6. LaserGate: kinematic trigger hazard; 3 gates (corridor + 2 at the exit) slide via animation clips.
 7. Extraction beacon: bobbing/pulsing cube above the goal. Spotlight on the goal (third light type).
 8. TargetHealth.AliveCount feeds the HUD's HOSTILES counter and the win screen.
+
+# Photo mode
+
+9. PhotoMode.cs: P freezes the game (timeScale 0, so enemies, laser gate animations and the timer stop),
+   detaches the camera and lets you fly it (WASD, mouse, Space/Ctrl, Shift). Hides the weapon and HUD.
+   P again snaps the camera back to the player and resumes. Esc is ignored while in photo mode.

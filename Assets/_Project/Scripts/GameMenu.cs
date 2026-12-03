@@ -68,6 +68,10 @@ public class GameMenu : MonoBehaviour
         if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
             return;
 
+        // Esc does nothing in photo mode; P is the only way out.
+        if (PhotoMode.Active)
+            return;
+
         if (controlsPanel.activeSelf)
         {
             controlsPanel.SetActive(false);
@@ -238,7 +242,8 @@ public class GameMenu : MonoBehaviour
             "Shift  -  sprint\n" +
             "Space  -  jump\n" +
             "Left click  -  impulse shotgun (knocks YOU back too)\n" +
-            "Esc  -  pause\n\n" +
+            "Esc  -  pause\n" +
+            "P  -  photo mode (freeze + free camera)\n\n" +
             "Shoot the floor behind you to launch across gaps.\n" +
             "Dodge the laser gates. Reach the yellow zone.",
             22, Color.white, new Vector2(0f, 20f), new Vector2(900f, 280f));

@@ -18,6 +18,8 @@ public class PrototypeBootstrap : MonoBehaviour
     private Material goalMaterial;
     private PrototypePlayer playerController;
     private PlayerHealth playerHealth;
+    private GameObject weaponObject;
+    private GameObject hudCanvasObject;
 
     private void Awake()
     {
@@ -426,6 +428,7 @@ public class PrototypeBootstrap : MonoBehaviour
         shotgun.playerCamera = playerCamera;
         shotgun.player = playerController;
         shotgun.recoil = weapon.AddComponent<WeaponRecoil>();
+        weaponObject = weapon;
 
         GameObject weaponBody = GameObject.CreatePrimitive(
             PrimitiveType.Cube
@@ -648,12 +651,44 @@ public class PrototypeBootstrap : MonoBehaviour
 
         canvasObject.AddComponent<GraphicRaycaster>();
         canvasObject.AddComponent<GameMenu>();
+
+        BuildPhotoMode(canvasObject.transform);
+    }
+
+    private void BuildPhotoMode(Transform menuCanvas)
+    {
+        GameObject photoObject = new GameObject("PhotoMode");
+        photoObject.transform.SetParent(world);
+
+        PhotoMode photoMode = photoObject.AddComponent<PhotoMode>();
+        photoMode.playerCamera = playerController.playerCamera;
+        photoMode.weapon = weaponObject;
+        photoMode.hudCanvas = hudCanvasObject;
+
+        Text hint = CreateText(
+            menuCanvas,
+            "PhotoModeHint",
+            "PHOTO MODE   WASD fly  |  Mouse look  |  Space up  |  Ctrl down  |  Shift fast  |  H hide  |  P exit",
+            Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+            16,
+            TextAnchor.UpperCenter,
+            new Vector2(0.5f, 1f),
+            new Vector2(0.5f, 1f),
+            new Vector2(0.5f, 1f),
+            new Vector2(0f, -16f),
+            new Vector2(1200f, 30f),
+            new Color(0.4f, 0.9f, 1f)
+        );
+        hint.raycastTarget = false;
+
+        photoMode.SetHint(hint.gameObject);
     }
 
     private void BuildHud()
     {
         GameObject canvasObject = new GameObject("HUD");
         canvasObject.transform.SetParent(world);
+        hudCanvasObject = canvasObject;
 
         Canvas canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -699,7 +734,7 @@ public class PrototypeBootstrap : MonoBehaviour
         Text instructions = CreateText(
             canvasObject.transform,
             "Instructions",
-            "WASD move  |  Shift sprint  |  Space jump  |  LMB impulse shot  |  Esc pause",
+            "WASD move  |  Shift sprint  |  Space jump  |  LMB impulse shot  |  Esc pause  |  P photo",
             font,
             16,
             TextAnchor.UpperLeft,

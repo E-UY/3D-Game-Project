@@ -18,7 +18,7 @@ public class ImpulseShotgun : MonoBehaviour
 
     private void Update()
     {
-        if (GameMenu.IsOpen)
+        if (GameMenu.IsOpen || PhotoMode.Active)
             return;
 
         if (Mouse.current != null &&
