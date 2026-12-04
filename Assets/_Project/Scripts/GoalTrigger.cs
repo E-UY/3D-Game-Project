@@ -18,5 +18,8 @@ public class GoalTrigger : MonoBehaviour
                 true
             );
         }
+
+        if (GameMenu.Instance != null)
+            GameMenu.Instance.ShowWin();
     }
 }

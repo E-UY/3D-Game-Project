@@ -7,6 +7,12 @@ public class TargetHealth : MonoBehaviour
 
     private float health;
 
+    // Live count of everything shootable. Used by the win screen.
+    public static int AliveCount { get; private set; }
+
+    private void OnEnable() { AliveCount++; }
+    private void OnDisable() { AliveCount--; }
+
     private void Awake()
     {
         if (body == null)

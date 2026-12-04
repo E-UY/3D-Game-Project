@@ -21,9 +21,15 @@ public class PrototypeHUD : MonoBehaviour
     {
         if (playerHealth != null && healthText != null)
         {
+            string time = GameMenu.Instance != null
+                ? GameMenu.FormatTime(GameMenu.Instance.RunTime)
+                : "--:--";
+
             healthText.text =
                 "VECTOR//RUN  |  HP " +
-                Mathf.CeilToInt(playerHealth.CurrentHealth);
+                Mathf.CeilToInt(playerHealth.CurrentHealth) +
+                "  |  TIME " + time +
+                "  |  HOSTILES " + TargetHealth.AliveCount;
         }
 
         if (messageTimer > 0f)

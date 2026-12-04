@@ -11,11 +11,16 @@ public class ImpulseShotgun : MonoBehaviour
     public float enemyImpulse = 18f;
     public float fireCooldown = 0.35f;
     public float upwardBias = 0.4f;
+    public float recoilKick = 5f;
+    public WeaponRecoil recoil;
 
     private float nextFireTime;
 
     private void Update()
     {
+        if (GameMenu.IsOpen || PhotoMode.Active)
+            return;
+
         if (Mouse.current != null &&
             !Cursor.visible &&
             Mouse.current.leftButton.wasPressedThisFrame &&
@@ -72,6 +77,10 @@ public class ImpulseShotgun : MonoBehaviour
                 (-direction + Vector3.up * upwardBias).normalized;
 
             player.AddImpulse(recoilDirection * playerImpulse);
+            player.AddCameraKick(recoilKick);
         }
+
+        if (recoil != null)
+            recoil.Kick();
     }
 }
