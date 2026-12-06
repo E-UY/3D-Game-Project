@@ -30,3 +30,15 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
 9. PhotoMode.cs: P freezes the game (timeScale 0, so enemies, laser gate animations and the timer stop),
    detaches the camera and lets you fly it (WASD, mouse, Space/Ctrl, Shift). Hides the weapon and HUD.
    P again snaps the camera back to the player and resumes. Esc is ignored while in photo mode.
+
+# Landing page
+
+10. LandingPage.cs: new main menu. Title with chromatic split + periodic glitch, staggered fade/slide intro, angular
+    (chamfered) menu buttons with accent-colour highlight, operation brief card (live hostile count), HUD corner brackets,
+    scrolling warning ticker, scanlines and vignette. Mouse hover/click and keyboard (W/S or arrows + Enter) both work.
+11. MenuCameraRig.cs: while the main menu is open, a second camera flies a looping spline through the actual level.
+    Player camera, weapon and HUD are hidden until the run starts, then control returns to the player camera.
+12. UiArt.cs: procedural UI sprites (gradient, vignette, scanlines, 9-sliced chamfer) so no imported art is needed.
+13. LandingButton.cs: forwards pointer hover/click to the page.
+14. GameMenu.BuildMainMenu now just calls LandingPage.Build(). PrototypeBootstrap.BuildMenus also creates the camera rig.
+    Menu animation uses unscaled time because Time.timeScale is 0 while any menu is open.

@@ -653,6 +653,18 @@ public class PrototypeBootstrap : MonoBehaviour
         canvasObject.AddComponent<GameMenu>();
 
         BuildPhotoMode(canvasObject.transform);
+        BuildMenuBackdrop();
+    }
+
+    // Cinematic flythrough of the level behind the landing page.
+    private void BuildMenuBackdrop()
+    {
+        GameObject rigObject = new GameObject("MenuCameraRig");
+        rigObject.transform.SetParent(world);
+
+        MenuCameraRig rig = rigObject.AddComponent<MenuCameraRig>();
+        rig.playerCamera = playerController.playerCamera;
+        rig.hudCanvas = hudCanvasObject;
     }
 
     private void BuildPhotoMode(Transform menuCanvas)

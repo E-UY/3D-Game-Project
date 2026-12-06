@@ -179,21 +179,16 @@ public class GameMenu : MonoBehaviour
 
     private GameObject BuildMainMenu()
     {
-        GameObject panel = CreatePanel("MainMenu", new Color(0.01f, 0.01f, 0.04f, 0.82f));
-
-        CreateLabel(panel.transform, "Title", "VECTOR//RUN", 64,
-            new Color(0.05f, 0.8f, 1f), new Vector2(0f, 170f), new Vector2(900f, 90f));
-
-        CreateLabel(panel.transform, "Tagline",
-            "Your gun is your jetpack. Blast your way to extraction.", 20,
-            new Color(1f, 0.3f, 0.7f), new Vector2(0f, 105f), new Vector2(900f, 40f));
-
-        CreateButton(panel.transform, "PLAY", new Vector2(0f, 10f), StartRun);
-        CreateButton(panel.transform, "CONTROLS", new Vector2(0f, -60f),
-            () => controlsPanel.SetActive(true));
-        CreateButton(panel.transform, "QUIT", new Vector2(0f, -130f), Quit);
-
-        return panel;
+        // The landing page lives in LandingPage.cs; GameMenu only supplies
+        // the actions and tells it when keyboard input should be ignored
+        // (the controls panel opens on top of it).
+        return LandingPage.Build(
+            transform,
+            font,
+            StartRun,
+            () => controlsPanel.SetActive(true),
+            Quit,
+            () => controlsPanel != null && controlsPanel.activeSelf);
     }
 
     private GameObject BuildPauseMenu()

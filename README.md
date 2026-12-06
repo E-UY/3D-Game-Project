@@ -39,7 +39,7 @@ Shoot the floor or walls to launch yourself across the gap. Shoot red targets to
 - Impulse shotgun with damage and knockback
 - Static targets and one chasing enemy
 - Health, respawn, crosshair, instructions, and extraction message
-- Main menu, controls screen, pause menu (Esc), win screen with run time / hostiles destroyed / resets
+- Landing page (animated title, flythrough of the level behind it, W/S + Enter or mouse), controls screen, pause menu (Esc), win screen with run time / hostiles destroyed / resets
 - Three light types: directional moonlight, colored point lights, spotlight on the extraction zone
 - Animation: runtime-built AnimationClips (sliding laser gates, bobbing goal beacon) + procedural shotgun recoil
 - Camera feel: recoil kick, head bob, FOV punch when sprinting or launching
