@@ -101,14 +101,20 @@ public class GameMenu : MonoBehaviour
 
     public float RunTime => Time.time - runStartTime;
 
+    // Score = run time minus a time bonus for each enemy defeated. Lower is better.
+    // Team agreed on time + kills; the seconds-per-kill value is not decided yet.
+    public const float SecondsSavedPerKill = 2f;
+
     public void ShowWin()
     {
         int destroyed = hostilesAtStart - TargetHealth.AliveCount;
+        float score = Mathf.Max(0f, RunTime - destroyed * SecondsSavedPerKill);
 
         winStatsText.text =
             "Time   " + FormatTime(RunTime) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
-            "Resets   " + deaths;
+            "Resets   " + deaths + "\n" +
+            "Score   " + FormatTime(score);
 
         SetState(State.Won);
     }
