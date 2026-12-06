@@ -5,7 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class LaserGate : MonoBehaviour
 {
-    public float damage = 20f;
+    public float damage = 50f;
     public float knockback = 14f;
     public float hitCooldown = 0.75f;
 
