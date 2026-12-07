@@ -14,6 +14,7 @@ public class PrototypePlayer : MonoBehaviour
     [Header("Double jump")]
     public int maxAirJumps = 1;            // extra jumps allowed in the air
     public float doubleJumpHeight = 1.8f;  // height of an air jump
+    public float lateJumpTime = 0.15f;     // a jump this late after running off an edge still counts as a floor jump
 
     [Header("Dash (Left Ctrl)")]
     public float dashSpeed = 20f;          // burst speed in m/s
@@ -62,6 +63,8 @@ public class PrototypePlayer : MonoBehaviour
     private float groundedTime;
     private float jumpBufferTimer;
     private int airJumpsLeft;
+    private float timeOffFloor;
+    private bool jumpedOffFloor;
     private bool wasGrounded;
 
     public int DashCharges => dashCharges;
@@ -138,7 +141,19 @@ public class PrototypePlayer : MonoBehaviour
             groundedTime = 0f;
 
         if (grounded)
+        {
             airJumpsLeft = maxAirJumps;
+            timeOffFloor = 0f;
+            jumpedOffFloor = false;
+        }
+        else
+        {
+            timeOffFloor += dt;
+        }
+
+        // Just ran off an edge: a slightly late jump must not use up the double jump.
+        bool canFloorJump = grounded ||
+            (!jumpedOffFloor && timeOffFloor <= lateJumpTime);
 
         wasGrounded = grounded;
 
@@ -203,8 +218,10 @@ public class PrototypePlayer : MonoBehaviour
         jumpBufferTimer -= dt;
 
         // ----- Jump (buffered, so pressing slightly before landing still hops) -----
-        if (jumpBufferTimer > 0f && grounded)
+        if (jumpBufferTimer > 0f && canFloorJump)
         {
+            jumpedOffFloor = true;
+
             verticalVelocity.y =
                 Mathf.Sqrt(jumpHeight * -2f * gravity);
 
