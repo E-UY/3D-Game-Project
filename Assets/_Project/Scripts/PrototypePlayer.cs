@@ -51,6 +51,7 @@ public class PrototypePlayer : MonoBehaviour
     private float bobTimer;
     private Vector3 cameraRestPosition;
     private bool isSprinting;
+    private bool hasSprintSpeed;
     private bool isMoving;
 
     // Dash / momentum state. 'momentum' is horizontal velocity carried on top of
@@ -184,7 +185,12 @@ public class PrototypePlayer : MonoBehaviour
         isMoving = grounded && direction.sqrMagnitude > 0.01f;
         isSprinting = sprinting && isMoving;
 
-        float speed = sprinting
+        // Letting go of Shift only slows the player on the floor.
+        // In the air, a sprint jump keeps its speed until landing.
+        if (grounded || sprinting)
+            hasSprintSpeed = sprinting;
+
+        float speed = hasSprintSpeed
             ? sprintSpeed
             : walkSpeed;
 
@@ -417,6 +423,7 @@ public class PrototypePlayer : MonoBehaviour
         verticalVelocity = Vector3.zero;
         impulse = Vector3.zero;
         momentum = Vector3.zero;
+        hasSprintSpeed = false;
         dashTimer = 0f;
         dashCooldownTimer = 0f;
         dashCharges = maxDashCharges;
