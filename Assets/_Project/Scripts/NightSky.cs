@@ -5,6 +5,8 @@ using UnityEngine.Rendering;
 // Looks only: a dark sky, stars and a moon, all far behind the level.
 // The moon sits where the moonlight comes from, so turning the
 // light in PrototypeBootstrap also moves the moon.
+//
+// The pictures are in Assets/_Project/Resources/Sky.
 public static class NightSky
 {
     private const float SkyDistance = 800f;
@@ -12,10 +14,11 @@ public static class NightSky
     private const float MoonDistance = 600f;
 
     private const float MoonSize = 190f;   // moon and glow together
-    private const int StarCount = 700;
+    private const int StarCount = 4500;
+    private const int TwinkleGroups = 3;
 
-    private static readonly Color SkyTop = new Color(0.01f, 0.015f, 0.05f);
-    private static readonly Color SkyHorizon = new Color(0.09f, 0.08f, 0.22f);
+    // The Milky Way in SkyColor.png is a band around this direction.
+    private static readonly Vector3 MilkyWayAxis = new Vector3(-0.5788f, 0.3786f, -0.7223f);
 
     private static readonly Vector3 LevelCenter = new Vector3(0f, 0f, 20f);
 
@@ -38,22 +41,21 @@ public static class NightSky
         BuildMoon(sky, moonDirection);
     }
 
-    // A huge ball around the level: purple at the horizon, almost black on top.
+    // A huge ball around the level with the sky picture on the inside.
     private static void BuildSky(Transform sky)
     {
-        const int around = 32;
-        const int rows = 16;
+        const int around = 64;
+        const int rows = 32;
 
         for (int row = 0; row <= rows; row++)
         {
             float up = Mathf.Lerp(-90f, 90f, row / (float)rows);
-            Color color = Color.Lerp(SkyHorizon, SkyTop, Mathf.Abs(up) / 50f);
 
             for (int i = 0; i <= around; i++)
             {
                 points.Add(Direction(up, 360f * i / around) * SkyDistance);
-                colors.Add(color);
-                uvs.Add(Vector2.zero);
+                colors.Add(Color.white);
+                uvs.Add(new Vector2(i / (float)around, row / (float)rows));
 
                 if (row == rows || i == around)
                     continue;
@@ -64,79 +66,69 @@ public static class NightSky
             }
         }
 
-        AddMesh("Sky", sky, Texture2D.whiteTexture, 2901);
+        AddMesh("Sky", sky, Resources.Load<Texture2D>("Sky/SkyColor"), 2901);
     }
 
     private static void BuildStars(Transform sky, Vector3 moonDirection)
     {
         // The same number every time gives the same stars every run.
         System.Random random = new System.Random(7);
+        Texture2D dot = MakeStarTexture();
 
-        for (int i = 0; i < StarCount; i++)
+        // Each group twinkles at its own speed.
+        for (int group = 0; group < TwinkleGroups; group++)
         {
-            float up = Mathf.Asin((float)random.NextDouble()) * Mathf.Rad2Deg;
-            Vector3 direction = Direction(up, 360f * (float)random.NextDouble());
+            for (int i = 0; i < StarCount / TwinkleGroups; i++)
+                AddStar(random, moonDirection);
 
-            float bright = (float)random.NextDouble();
-            bright *= bright;   // many faint stars, a few bright ones
-
-            // Keep the space around the moon clear.
-            if (Vector3.Angle(direction, moonDirection) < 8f)
-                continue;
-
-            Color color = Color.Lerp(
-                new Color(0.6f, 0.75f, 1f),
-                Color.white,
-                (float)random.NextDouble());
-            color.a = Mathf.Lerp(0.35f, 1f, bright);
-
-            AddSquare(direction * StarDistance, Mathf.Lerp(2.5f, 6f, bright), color);
+            GameObject stars = AddMesh("Stars", sky, dot, 2902);
+            stars.AddComponent<StarTwinkle>().speed = 0.9f + group * 0.6f;
         }
+    }
 
-        AddMesh("Stars", sky, MakeStarTexture(), 2902);
+    private static void AddStar(System.Random random, Vector3 moonDirection)
+    {
+        float up = Mathf.Asin((float)random.NextDouble()) * Mathf.Rad2Deg;
+        Vector3 direction = Direction(up, 360f * (float)random.NextDouble());
+
+        // Put more stars in the Milky Way than in the rest of the sky.
+        float fromMilkyWay = Mathf.Abs(Vector3.Dot(direction, MilkyWayAxis));
+        float chance = Mathf.Lerp(1f, 0.35f, fromMilkyWay / 0.3f);
+
+        // Keep the space around the moon clear.
+        if (random.NextDouble() > chance || Vector3.Angle(direction, moonDirection) < 9f)
+            return;
+
+        // Many faint stars, a few bright ones.
+        float bright = Mathf.Pow((float)random.NextDouble(), 7f);
+
+        // Real stars are a little blue, white or orange.
+        float tint = (float)random.NextDouble();
+        Color color = tint < 0.5f
+            ? Color.Lerp(new Color(0.62f, 0.75f, 1f), Color.white, tint * 2f)
+            : Color.Lerp(Color.white, new Color(1f, 0.8f, 0.6f), (tint - 0.5f) * 1.4f);
+        color.a = Mathf.Lerp(0.35f, 1f, Mathf.Sqrt(bright));
+
+        AddSquare(direction * StarDistance, Mathf.Lerp(3f, 11f, bright), color);
     }
 
     private static void BuildMoon(Transform sky, Vector3 moonDirection)
     {
         AddSquare(moonDirection * MoonDistance, MoonSize, Color.white);
-        AddMesh("Moon", sky, MakeMoonTexture(), 2903);
+        AddMesh("Moon", sky, Resources.Load<Texture2D>("Sky/Moon"), 2903);
     }
 
-    // ---------- Pictures made in code ----------
+    // ---------- Star picture made in code ----------
 
-    // A soft round dot.
+    // A small bright dot with a soft glow.
     private static Texture2D MakeStarTexture()
     {
         return MakeTexture(32, (x, y) =>
         {
-            float fade = Mathf.Clamp01(1f - new Vector2(x, y).magnitude);
-            return new Color(1f, 1f, 1f, fade);
-        });
-    }
-
-    // A pale disc with darker patches, and a blue glow around it.
-    private static Texture2D MakeMoonTexture()
-    {
-        const float moonRadius = 0.4f;
-
-        return MakeTexture(512, (x, y) =>
-        {
-            Vector2 here = new Vector2(x, y);
-            float distance = here.magnitude;
-
-            float glow = Mathf.Clamp01((1f - distance) / (1f - moonRadius));
-            Color glowColor = new Color(0.45f, 0.6f, 1f, glow * glow * glow * 0.4f);
-
-            // Smooth random noise makes the dark patches.
-            float patches = Mathf.PerlinNoise(x * 5f + 20f, y * 5f + 20f) * 0.8f +
-                Mathf.PerlinNoise(x * 18f + 50f, y * 18f + 50f) * 0.2f;
-            float shade = Mathf.Lerp(1f, 0.68f, Mathf.InverseLerp(0.42f, 0.68f, patches));
-
-            Color moonColor = new Color(0.9f * shade, 0.94f * shade, shade, 1f);
-
-            // 1 inside the moon, 0 outside, with a thin smooth edge.
-            float inside = Mathf.Clamp01((moonRadius - distance) / 0.012f);
-            return Color.Lerp(glowColor, moonColor, inside);
+            float distance = new Vector2(x, y).magnitude;
+            float center = Mathf.Clamp01((0.4f - distance) / 0.2f);
+            float glow = Mathf.Clamp01(1f - distance);
+            return new Color(1f, 1f, 1f, Mathf.Max(center, glow * glow * 0.6f));
         });
     }
 
@@ -195,7 +187,7 @@ public static class NightSky
     }
 
     // Turns the collected points into an object. A higher order is drawn later (on top).
-    private static void AddMesh(string name, Transform sky, Texture2D texture, int order)
+    private static GameObject AddMesh(string name, Transform sky, Texture2D texture, int order)
     {
         Mesh mesh = new Mesh();
         mesh.name = name;
@@ -222,5 +214,7 @@ public static class NightSky
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = false;
+
+        return part;
     }
 }
