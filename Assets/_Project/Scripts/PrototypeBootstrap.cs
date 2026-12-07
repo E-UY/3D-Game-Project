@@ -129,7 +129,7 @@ public class PrototypeBootstrap : MonoBehaviour
         spot.shadows = LightShadows.Soft;
     }
 
-    private void CreatePointLight(
+    private Light CreatePointLight(
         string name,
         Vector3 position,
         Color color,
@@ -145,6 +145,7 @@ public class PrototypeBootstrap : MonoBehaviour
         point.color = color;
         point.range = range;
         point.intensity = intensity;
+        return point;
     }
 
     private void CreateMaterials()
@@ -154,10 +155,7 @@ public class PrototypeBootstrap : MonoBehaviour
             new Color(0.045f, 0.05f, 0.09f)
         );
 
-        wallMaterial = MakeMaterial(
-            "Wall",
-            new Color(0.09f, 0.08f, 0.15f)
-        );
+        wallMaterial = LoadMaterial("WallPanels");
 
         platformMaterial = MakeMaterial(
             "Platform",
@@ -197,6 +195,12 @@ public class PrototypeBootstrap : MonoBehaviour
             new Color(1f, 0.65f, 0.05f),
             2f
         );
+    }
+
+    // Gets a material file from Assets/_Project/Resources/Materials.
+    private Material LoadMaterial(string fileName)
+    {
+        return Resources.Load<Material>("Materials/" + fileName);
     }
 
     private Material MakeMaterial(
@@ -273,18 +277,16 @@ public class PrototypeBootstrap : MonoBehaviour
             floorMaterial
         );
 
-        CreateBlock(
+        CreateWall(
             "LeftBoundary",
             new Vector3(-16f, 3f, 4.5f),
-            new Vector3(1f, 7f, 49f),
-            wallMaterial
+            new Vector3(1f, 7f, 49f)
         );
 
-        CreateBlock(
+        CreateWall(
             "RightBoundary",
             new Vector3(16f, 3f, 4.5f),
-            new Vector3(1f, 7f, 49f),
-            wallMaterial
+            new Vector3(1f, 7f, 49f)
         );
 
         CreateBlock(
@@ -332,26 +334,83 @@ public class PrototypeBootstrap : MonoBehaviour
             accentMaterial
         );
 
-        CreateBlock(
+        CreateWall(
             "ExitTower",
             new Vector3(0f, 6f, 65f),
-            new Vector3(8f, 6f, 1f),
-            wallMaterial
+            new Vector3(8f, 6f, 1f)
         );
 
-        CreateBlock(
+        CreatePillar(
             "CyanPillar",
-            new Vector3(-11f, 3f, 24f),
-            new Vector3(1.5f, 6f, 1.5f),
-            accentMaterial
+            new Vector3(-11f, 0f, 24f),
+            LoadMaterial("GlowCyan"),
+            new Color(0.05f, 0.7f, 1f)
+        );
+
+        CreatePillar(
+            "MagentaPillar",
+            new Vector3(11f, 0f, 16f),
+            LoadMaterial("GlowMagenta"),
+            new Color(1f, 0.08f, 0.8f)
+        );
+    }
+
+    // A gray post with a wider cap, and a glowing strip down the corner
+    // that faces the player.
+    private void CreatePillar(
+        string objectName,
+        Vector3 floorPosition,
+        Material glow,
+        Color lightColor)
+    {
+        Material gray = LoadMaterial("PillarGray");
+
+        CreateBlock(
+            objectName,
+            floorPosition + new Vector3(0f, 2.5f, 0f),
+            new Vector3(1.5f, 5f, 1.5f),
+            gray
         );
 
         CreateBlock(
-            "MagentaPillar",
-            new Vector3(11f, 3f, 16f),
-            new Vector3(1.5f, 6f, 1.5f),
-            magentaMaterial
+            objectName + "_Cap",
+            floorPosition + new Vector3(0f, 5.5f, 0f),
+            new Vector3(1.9f, 1f, 1.9f),
+            gray
         );
+
+        // -1 or 1: the side that faces the middle of the arena.
+        float inward = floorPosition.x > 0f ? -1f : 1f;
+
+        GameObject strip = CreateBlock(
+            objectName + "_Glow",
+            floorPosition + new Vector3(0.5f * inward, 2.6f, -0.5f),
+            new Vector3(0.6f, 4.8f, 0.6f),
+            glow
+        );
+        Destroy(strip.GetComponent<Collider>());
+
+        Light light = CreatePointLight(
+            objectName + "_Light",
+            floorPosition + new Vector3(1.4f * inward, 2f, -1.4f),
+            lightColor,
+            7f,
+            2.5f
+        );
+
+        // Without this, Unity may skip this light when many are near.
+        light.renderMode = LightRenderMode.ForcePixel;
+    }
+
+    // A block with the panel texture.
+    private GameObject CreateWall(
+        string objectName,
+        Vector3 position,
+        Vector3 scale)
+    {
+        GameObject wall = CreateBlock(objectName, position, scale, wallMaterial);
+        PanelTexture.Fit(wall);
+        return wall;
     }
 
     private GameObject CreateBlock(

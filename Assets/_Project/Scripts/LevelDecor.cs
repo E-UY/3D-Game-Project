@@ -75,8 +75,6 @@ public static class LevelDecor
         AddOutline("StartFloor", new Vector3(0f, -0.5f, -7f), new Vector3(18f, 1f, 26f), white);
         AddOutline("CombatArena", new Vector3(0f, -0.5f, 20f), new Vector3(30f, 1f, 24f), white);
         AddOutline("ExitPlatform", new Vector3(0f, 2.5f, 58.25f), new Vector3(20f, 1f, 14.5f), white);
-        AddOutline("LeftBoundary", new Vector3(-16f, 3f, 4.5f), new Vector3(1f, 7f, 49f), white);
-        AddOutline("RightBoundary", new Vector3(16f, 3f, 4.5f), new Vector3(1f, 7f, 49f), white);
     }
 
     // Four lines around the top of a block and one down each corner.
