@@ -41,6 +41,10 @@ public class PrototypeBootstrap : MonoBehaviour
         BuildEnemies();
         BuildGoal();
         BuildObstacles();
+
+        // Crossing the gap with recoil instead of a dash earns a bonus.
+        world.gameObject.AddComponent<GapBonus>().player = playerController;
+
         BuildHud();
         BuildMenus();
     }
@@ -72,8 +76,8 @@ public class PrototypeBootstrap : MonoBehaviour
         // Spotlight #3: marks the extraction zone so players know where to go.
         CreateSpotLight(
             "ExtractionSpot",
-            new Vector3(0f, 12f, 50f),
-            new Vector3(0f, 0f, 54f),
+            new Vector3(0f, 12f, 57.5f),
+            new Vector3(0f, 0f, 61.5f),
             new Color(1f, 0.75f, 0.2f),
             25f,
             45f,
@@ -243,22 +247,22 @@ public class PrototypeBootstrap : MonoBehaviour
 
         CreateBlock(
             "ExitPlatform",
-            new Vector3(0f, -0.5f, 48f),
-            new Vector3(20f, 1f, 20f),
+            new Vector3(0f, -0.5f, 58.25f),
+            new Vector3(20f, 1f, 14.5f),
             floorMaterial
         );
 
         CreateBlock(
             "LeftBoundary",
-            new Vector3(-16f, 3f, 20f),
-            new Vector3(1f, 7f, 80f),
+            new Vector3(-16f, 3f, 4.5f),
+            new Vector3(1f, 7f, 49f),
             wallMaterial
         );
 
         CreateBlock(
             "RightBoundary",
-            new Vector3(16f, 3f, 20f),
-            new Vector3(1f, 7f, 80f),
+            new Vector3(16f, 3f, 4.5f),
+            new Vector3(1f, 7f, 49f),
             wallMaterial
         );
 
@@ -300,14 +304,14 @@ public class PrototypeBootstrap : MonoBehaviour
 
         CreateBlock(
             "BlastJumpLanding",
-            new Vector3(0f, 0.12f, 38.8f),
+            new Vector3(0f, 0.12f, 51.8f),
             new Vector3(8f, 0.25f, 1.2f),
             accentMaterial
         );
 
         CreateBlock(
             "ExitTower",
-            new Vector3(0f, 3f, 57.5f),
+            new Vector3(0f, 3f, 65f),
             new Vector3(8f, 6f, 1f),
             wallMaterial
         );
@@ -382,6 +386,12 @@ public class PrototypeBootstrap : MonoBehaviour
         controller.stepOffset = 0.35f;
 
         playerController = player.AddComponent<PrototypePlayer>();
+
+        // One dash, then a 3 second cooldown.
+        playerController.maxDashCharges = 1;
+        playerController.dashRechargeTime = 3f;
+        playerController.airDrag = 120f; // dash speed fades fast in the air too
+        playerController.ResetMotion();  // start with 1 dash ready, not 2
 
         GameObject cameraObject = new GameObject("Main Camera");
         cameraObject.transform.SetParent(player.transform);
@@ -535,7 +545,7 @@ public class PrototypeBootstrap : MonoBehaviour
     {
         GameObject goal = CreateBlock(
             "ExtractionZone",
-            new Vector3(0f, 1.5f, 54f),
+            new Vector3(0f, 1.5f, 61.5f),
             new Vector3(10f, 3f, 1f),
             goalMaterial
         );
@@ -560,16 +570,16 @@ public class PrototypeBootstrap : MonoBehaviour
         // Two out-of-sync gates guarding the extraction zone.
         CreateLaserGate(
             "LaserGate_ExitA",
-            new Vector3(-7f, 1.25f, 44f),
-            new Vector3(7f, 1.25f, 44f),
+            new Vector3(-7f, 1.25f, 55f),
+            new Vector3(7f, 1.25f, 55f),
             1.8f,
             0f
         );
 
         CreateLaserGate(
             "LaserGate_ExitB",
-            new Vector3(7f, 1.25f, 49f),
-            new Vector3(-7f, 1.25f, 49f),
+            new Vector3(7f, 1.25f, 58.5f),
+            new Vector3(-7f, 1.25f, 58.5f),
             1.5f,
             0.7f
         );
@@ -578,7 +588,7 @@ public class PrototypeBootstrap : MonoBehaviour
         GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
         beacon.name = "ExtractionBeacon";
         beacon.transform.SetParent(world);
-        beacon.transform.position = new Vector3(0f, 5f, 54f);
+        beacon.transform.position = new Vector3(0f, 5f, 61.5f);
         beacon.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
         beacon.transform.localScale = Vector3.one * 1.2f;
         beacon.GetComponent<Renderer>().sharedMaterial = goalMaterial;

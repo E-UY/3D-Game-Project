@@ -16,6 +16,9 @@ public class ImpulseShotgun : MonoBehaviour
 
     private float nextFireTime;
 
+    // When the last shot pushed the player. GapBonus uses it to allow one shot over the gap.
+    public float LastRecoilTime { get; private set; } = -100f;
+
     private void Update()
     {
         if (GameMenu.IsOpen || PhotoMode.Active)
@@ -77,6 +80,7 @@ public class ImpulseShotgun : MonoBehaviour
                 (-direction + Vector3.up * upwardBias).normalized;
 
             player.AddImpulse(recoilDirection * playerImpulse);
+            LastRecoilTime = Time.time;
             player.AddCameraKick(recoilKick);
         }
 
