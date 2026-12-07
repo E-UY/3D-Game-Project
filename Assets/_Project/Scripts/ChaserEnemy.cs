@@ -7,7 +7,7 @@ public class ChaserEnemy : MonoBehaviour
     public PlayerHealth playerHealth;
     public float speed = 3.2f;
     public float attackDistance = 1.8f;
-    public float attackDamage = 12f;
+    public float attackDamage = 50f;
     public float attackCooldown = 1f;
     public float gravity = -25f;
     public float maxVerticalReach = 2.5f;
