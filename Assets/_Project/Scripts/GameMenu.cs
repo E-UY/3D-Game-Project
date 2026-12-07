@@ -241,7 +241,8 @@ public class GameMenu : MonoBehaviour
             "WASD  -  move\n" +
             "Mouse  -  look\n" +
             "Shift  -  sprint\n" +
-            "Space  -  jump\n" +
+            "Space  -  jump (press again in the air to double jump)\n" +
+            "Left Ctrl  -  dash (jump right as you land to keep your speed)\n" +
             "Left click  -  impulse shotgun (knocks YOU back too)\n" +
             "Esc  -  pause\n" +
             "P  -  photo mode (freeze + free camera)\n\n" +

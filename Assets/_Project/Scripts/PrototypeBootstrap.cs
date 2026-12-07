@@ -746,7 +746,7 @@ public class PrototypeBootstrap : MonoBehaviour
         Text instructions = CreateText(
             canvasObject.transform,
             "Instructions",
-            "WASD move  |  Shift sprint  |  Space jump  |  LMB impulse shot  |  Esc pause  |  P photo",
+            "WASD move  |  Shift sprint  |  Ctrl dash  |  Space jump  |  LMB impulse shot  |  Esc pause  |  P photo",
             font,
             16,
             TextAnchor.UpperLeft,
@@ -756,6 +756,21 @@ public class PrototypeBootstrap : MonoBehaviour
             new Vector2(24f, 24f),
             new Vector2(900f, 40f),
             new Color(0.7f, 0.8f, 1f)
+        );
+
+        Text dash = CreateText(
+            canvasObject.transform,
+            "Dash",
+            "DASH",
+            font,
+            22,
+            TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0f),
+            new Vector2(0.5f, 0f),
+            new Vector2(0.5f, 0f),
+            new Vector2(0f, 64f),
+            new Vector2(400f, 36f),
+            Color.white
         );
 
         Text message = CreateText(
@@ -777,6 +792,8 @@ public class PrototypeBootstrap : MonoBehaviour
         hud.healthText = status;
         hud.messageText = message;
         hud.crosshair = crosshair;
+        hud.dashText = dash;
+        hud.SetPlayer(playerController);
 
         hud.SetPlayerHealth(playerHealth);
     }

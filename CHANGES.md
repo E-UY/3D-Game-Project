@@ -42,3 +42,21 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
 13. LandingButton.cs: forwards pointer hover/click to the page.
 14. GameMenu.BuildMainMenu now just calls LandingPage.Build(). PrototypeBootstrap.BuildMenus also creates the camera rig.
     Menu animation uses unscaled time because Time.timeScale is 0 while any menu is open.
+
+# Dash and momentum
+
+- PrototypePlayer: Left Ctrl dash (burst in the steering direction, or forward with no input). 2 charges, one regained
+  every 1.4s; air dashes cancel the fall. Dash speed becomes "momentum", separate from the shotgun's impulse.
+- Bunny hop: momentum is only worn down by ground friction after a short window (0.12s) following landing or the end of a
+  dash. Jump inside the window (jump presses are buffered 0.15s early) and ~92% of the speed carries into the air, where
+  drag is very light. Jump late and the speed is gone. Hitting a wall slides along it instead of stopping dead.
+- HUD: dash charge pips at the bottom centre. Controls screen, instruction line and README updated.
+- Tunables (public fields on PrototypePlayer): dashSpeed, dashDuration, maxDashCharges, dashRechargeTime, bhopWindow,
+  jumpBuffer, bhopRetention, groundFriction, airDrag.
+
+# Double jump
+
+- PrototypePlayer: one extra jump in the air (Space), refilled on landing. It cancels the fall, keeps all dash/bunny-hop
+  momentum, and ends a dash's glide. Tunables: maxAirJumps, doubleJumpHeight.
+- A jump press made just above the ground (a raycast check) is left in the buffer so it becomes a bunny hop on landing
+  instead of being spent as a double jump.

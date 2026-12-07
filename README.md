@@ -24,7 +24,8 @@ The project uses GitHub through normal Git/GitHub Desktop workflows and does not
 - WASD: move
 - Mouse: look
 - Left Shift: sprint
-- Space: jump
+- Space: jump (press again in mid-air for a double jump; momentum is kept)
+- Left Ctrl: dash (2 charges that recharge over time). Jump just as you land, or during a dash, to keep your speed (bunny hop)
 - Left mouse: impulse shotgun (launches player back as well)
 - Escape: pause menu
 - P: photo mode (freezes the game; fly the camera with WASD + mouse, Space/Ctrl up/down, Shift fast, H hides the hint, P again to exit)
@@ -35,7 +36,7 @@ Shoot the floor or walls to launch yourself across the gap. Shoot red targets to
 
 - Graybox cyberpunk-inspired arena
 - First-person CharacterController movement
-- Sprint, jump, and impulse movement
+- Sprint, jump, dash with bunny-hop momentum, and impulse movement
 - Impulse shotgun with damage and knockback
 - Static targets and one chasing enemy
 - Health, respawn, crosshair, instructions, and extraction message
