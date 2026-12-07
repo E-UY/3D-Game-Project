@@ -62,16 +62,8 @@ public class PrototypeBootstrap : MonoBehaviour
         sun.transform.SetParent(world);
 
         CreatePointLight(
-            "MagentaLight",
-            new Vector3(-8f, 4f, 18f),
-            new Color(1f, 0.08f, 0.55f),
-            7f,
-            5f
-        );
-
-        CreatePointLight(
             "CyanLight",
-            new Vector3(8f, 5f, 27f),
+            new Vector3(0f, 4f, 31f),
             new Color(0.05f, 0.7f, 1f),
             8f,
             6f
@@ -504,7 +496,15 @@ public class PrototypeBootstrap : MonoBehaviour
             chaser.AddComponent<ChaserEnemy>();
         chaserLogic.target = playerController.transform;
         chaserLogic.playerHealth = playerHealth;
+
+        // Magenta light = it can hurt you. It moves with the chaser.
+        Light chaserLight = chaser.AddComponent<Light>();
+        chaserLight.type = LightType.Point;
+        chaserLight.color = new Color(1f, 0.08f, 0.55f);
+        chaserLight.range = 8f;
+        chaserLight.intensity = 8f;
     }
+
 
     private void CreateTarget(
         string objectName,
