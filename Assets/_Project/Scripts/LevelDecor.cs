@@ -1,9 +1,9 @@
 using UnityEngine;
 
-// Looks only: start pad, route arrows, exit frame, and platform edges.
+// Looks only: start pad, route arrows, ramp lines, exit frame, and floor edges.
 // Nothing here has a collider, so it never changes how the game plays.
 //
-// Color rule: cyan = go here, yellow = finish, white = edge of a block.
+// Color rule: cyan = go here, yellow = finish, white = edge of a floor.
 public static class LevelDecor
 {
     private static Transform parent;
@@ -19,6 +19,7 @@ public static class LevelDecor
 
         BuildStartPad(cyan);
         BuildRouteArrows(cyan);
+        AddRampEdges(cyan);
         BuildExitFrame(yellow);
         BuildEdges(white);
     }
@@ -64,14 +65,10 @@ public static class LevelDecor
         AddBar("ExitFrame_Floor", new Vector3(0f, 3.03f, 61.5f), new Vector3(10f, 0.06f, 0.4f), yellow);
     }
 
-    // Thin lines on the blocks so their shape shows in the dark.
+    // Thin lines on the floor edges, so the player sees where they could fall.
     // Positions and sizes match the blocks in PrototypeBootstrap.
     private static void BuildEdges(Material white)
     {
-        AddOutline("LowPlatform", new Vector3(-8f, 1.5f, 17f), new Vector3(6f, 3f, 6f), white);
-        AddOutline("HighPlatform", new Vector3(8f, 3f, 24f), new Vector3(6f, 6f, 6f), white);
-        AddOutline("RaisedPlatform", new Vector3(0f, 1.5f, 29.5f), new Vector3(30f, 3f, 5f), white);
-        AddRampEdges(white);
         AddOutline("StartFloor", new Vector3(0f, -0.5f, -7f), new Vector3(18f, 1f, 26f), white);
         AddOutline("CombatArena", new Vector3(0f, -0.5f, 20f), new Vector3(30f, 1f, 24f), white);
         AddOutline("ExitPlatform", new Vector3(0f, 2.5f, 58.25f), new Vector3(20f, 1f, 14.5f), white);
@@ -104,14 +101,14 @@ public static class LevelDecor
         outline.position = center;
     }
 
-    // A line up each side of the ramp.
-    private static void AddRampEdges(Material white)
+    // A cyan line up each side of the ramp.
+    private static void AddRampEdges(Material cyan)
     {
         float length = new Vector2(7f, 3f).magnitude;
 
         foreach (float x in new[] { -2.5f, 2.5f })
         {
-            Transform line = AddBar("Ramp_Edge", new Vector3(x, 1.5f, 23.5f), new Vector3(0.08f, 0.08f, length), white);
+            Transform line = AddBar("Ramp_Edge", new Vector3(x, 1.5f, 23.5f), new Vector3(0.15f, 0.08f, length), cyan);
             line.rotation = Quaternion.Euler(RampAngle, 0f, 0f);
         }
     }

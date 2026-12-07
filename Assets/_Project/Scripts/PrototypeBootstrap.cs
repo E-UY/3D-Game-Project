@@ -45,7 +45,7 @@ public class PrototypeBootstrap : MonoBehaviour
         // Crossing the gap with recoil instead of a dash earns a bonus.
         world.gameObject.AddComponent<GapBonus>().player = playerController;
 
-        // Start pad, arrows, exit doorway and block edges. Looks only.
+        // Start pad, arrows, exit doorway and floor edges. Looks only.
         LevelDecor.Build(
             world,
             accentMaterial,
@@ -94,7 +94,7 @@ public class PrototypeBootstrap : MonoBehaviour
             new Vector3(0f, 7f, 31f),
             new Color(0.05f, 0.7f, 1f),
             8f,
-            6f
+            2f
         );
 
         // Spotlight #3: marks the extraction zone so players know where to go.
@@ -153,17 +153,11 @@ public class PrototypeBootstrap : MonoBehaviour
 
     private void CreateMaterials()
     {
-        floorMaterial = MakeMaterial(
-            "Floor",
-            new Color(0.045f, 0.05f, 0.09f)
-        );
+        floorMaterial = LoadMaterial("FloorPanels");
 
         wallMaterial = LoadMaterial("WallPanels");
 
-        platformMaterial = MakeMaterial(
-            "Platform",
-            new Color(0.12f, 0.16f, 0.26f)
-        );
+        platformMaterial = LoadMaterial("WallPanels");
 
         accentMaterial = MakeMaterial(
             "CyanAccent",
@@ -252,61 +246,63 @@ public class PrototypeBootstrap : MonoBehaviour
 
     private void BuildEnvironment()
     {
-        CreateBlock(
+        CreatePanelBlock(
             "StartFloor",
             new Vector3(0f, -0.5f, -11f),
             new Vector3(18f, 1f, 18f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "MovementCorridor",
             new Vector3(0f, -0.5f, 2f),
             new Vector3(18f, 1f, 8f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "CombatArena",
             new Vector3(0f, -0.5f, 20f),
             new Vector3(30f, 1f, 24f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "ExitPlatform",
             new Vector3(0f, 2.5f, 58.25f),
             new Vector3(20f, 1f, 14.5f),
             floorMaterial
         );
 
-        CreateWall(
+        CreatePanelBlock(
             "LeftBoundary",
             new Vector3(-16f, 3f, 4.5f),
-            new Vector3(1f, 7f, 49f)
+            new Vector3(1f, 7f, 49f),
+            wallMaterial
         );
 
-        CreateWall(
+        CreatePanelBlock(
             "RightBoundary",
             new Vector3(16f, 3f, 4.5f),
-            new Vector3(1f, 7f, 49f)
+            new Vector3(1f, 7f, 49f),
+            wallMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "LowPlatform",
             new Vector3(-8f, 1.5f, 17f),
             new Vector3(6f, 3f, 6f),
             platformMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "HighPlatform",
             new Vector3(8f, 3f, 24f),
             new Vector3(6f, 6f, 6f),
             platformMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "RaisedPlatform",
             new Vector3(0f, 1.5f, 29.5f),
             new Vector3(30f, 3f, 5f),
@@ -337,10 +333,11 @@ public class PrototypeBootstrap : MonoBehaviour
             accentMaterial
         );
 
-        CreateWall(
+        CreatePanelBlock(
             "ExitTower",
             new Vector3(0f, 6f, 65f),
-            new Vector3(8f, 6f, 1f)
+            new Vector3(8f, 6f, 1f),
+            wallMaterial
         );
 
         CreatePillar(
@@ -405,15 +402,16 @@ public class PrototypeBootstrap : MonoBehaviour
         light.renderMode = LightRenderMode.ForcePixel;
     }
 
-    // A block with the panel texture.
-    private GameObject CreateWall(
+    // A block with a panel texture.
+    private GameObject CreatePanelBlock(
         string objectName,
         Vector3 position,
-        Vector3 scale)
+        Vector3 scale,
+        Material material)
     {
-        GameObject wall = CreateBlock(objectName, position, scale, wallMaterial);
-        PanelTexture.Fit(wall);
-        return wall;
+        GameObject block = CreateBlock(objectName, position, scale, material);
+        PanelTexture.Fit(block);
+        return block;
     }
 
     private GameObject CreateBlock(
@@ -482,6 +480,7 @@ public class PrototypeBootstrap : MonoBehaviour
         ramp.transform.position = bottomCenter;
         ramp.AddComponent<MeshFilter>().sharedMesh = mesh;
         ramp.AddComponent<MeshRenderer>().sharedMaterial = material;
+        PanelTexture.Fit(ramp);
 
         MeshCollider collider = ramp.AddComponent<MeshCollider>();
         collider.convex = true;
@@ -632,7 +631,7 @@ public class PrototypeBootstrap : MonoBehaviour
         chaserLight.type = LightType.Point;
         chaserLight.color = new Color(1f, 0.08f, 0.55f);
         chaserLight.range = 8f;
-        chaserLight.intensity = 8f;
+        chaserLight.intensity = 4f;
     }
 
 
