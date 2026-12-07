@@ -45,6 +45,14 @@ public class PrototypeBootstrap : MonoBehaviour
         // Crossing the gap with recoil instead of a dash earns a bonus.
         world.gameObject.AddComponent<GapBonus>().player = playerController;
 
+        // Start pad, arrows, exit doorway and block edges. Looks only.
+        LevelDecor.Build(
+            world,
+            accentMaterial,
+            goalMaterial,
+            MakeMaterial("Edge", new Color(0.45f, 0.5f, 0.65f), 0.6f)
+        );
+
         BuildHud();
         BuildMenus();
     }
@@ -55,15 +63,28 @@ public class PrototypeBootstrap : MonoBehaviour
         RenderSettings.fogColor = new Color(0.015f, 0.02f, 0.06f);
         RenderSettings.fogDensity = 0.008f;
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.11f, 0.08f, 0.18f);
+        RenderSettings.ambientLight = new Color(0.3f, 0.28f, 0.42f);
 
         GameObject sunObject = new GameObject("Moonlight");
         Light sun = sunObject.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.intensity = 1.2f;
         sun.color = new Color(0.55f, 0.7f, 1f);
-        sun.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+        sun.transform.rotation = Quaternion.Euler(24f, -160f, 0f);
         sun.transform.SetParent(world);
+
+        // Stars, and a moon where this light comes from.
+        NightSky.Build(world, sun);
+
+        // The moon is ahead of the player, so this soft light from behind
+        // keeps the near side of the blocks from going black.
+        GameObject fillObject = new GameObject("FillLight");
+        Light fill = fillObject.AddComponent<Light>();
+        fill.type = LightType.Directional;
+        fill.intensity = 0.8f;
+        fill.color = new Color(0.5f, 0.5f, 0.9f);
+        fill.transform.rotation = Quaternion.Euler(20f, 30f, 0f);
+        fill.transform.SetParent(world);
 
         CreatePointLight(
             "CyanLight",
@@ -81,7 +102,7 @@ public class PrototypeBootstrap : MonoBehaviour
             new Color(1f, 0.75f, 0.2f),
             25f,
             45f,
-            15f
+            35f
         );
     }
 
@@ -553,6 +574,9 @@ public class PrototypeBootstrap : MonoBehaviour
         BoxCollider collider = goal.GetComponent<BoxCollider>();
         collider.isTrigger = true;
 
+        // Hide the solid block. LevelDecor draws a doorway here instead.
+        goal.GetComponent<Renderer>().enabled = false;
+
         goal.AddComponent<GoalTrigger>();
     }
 
@@ -592,6 +616,7 @@ public class PrototypeBootstrap : MonoBehaviour
         beacon.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
         beacon.transform.localScale = Vector3.one * 1.2f;
         beacon.GetComponent<Renderer>().sharedMaterial = goalMaterial;
+        beacon.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         Destroy(beacon.GetComponent<Collider>());
 
         AnimationFactory.PlayLooping(
