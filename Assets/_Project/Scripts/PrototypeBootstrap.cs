@@ -88,7 +88,7 @@ public class PrototypeBootstrap : MonoBehaviour
 
         CreatePointLight(
             "CyanLight",
-            new Vector3(0f, 4f, 31f),
+            new Vector3(0f, 7f, 31f),
             new Color(0.05f, 0.7f, 1f),
             8f,
             6f
@@ -97,8 +97,8 @@ public class PrototypeBootstrap : MonoBehaviour
         // Spotlight #3: marks the extraction zone so players know where to go.
         CreateSpotLight(
             "ExtractionSpot",
-            new Vector3(0f, 12f, 57.5f),
-            new Vector3(0f, 0f, 61.5f),
+            new Vector3(0f, 15f, 57.5f),
+            new Vector3(0f, 3f, 61.5f),
             new Color(1f, 0.75f, 0.2f),
             25f,
             45f,
@@ -268,7 +268,7 @@ public class PrototypeBootstrap : MonoBehaviour
 
         CreateBlock(
             "ExitPlatform",
-            new Vector3(0f, -0.5f, 58.25f),
+            new Vector3(0f, 2.5f, 58.25f),
             new Vector3(20f, 1f, 14.5f),
             floorMaterial
         );
@@ -302,37 +302,39 @@ public class PrototypeBootstrap : MonoBehaviour
         );
 
         CreateBlock(
-            "ArenaCenter",
-            new Vector3(0f, 1.5f, 28f),
-            new Vector3(7f, 3f, 5f),
+            "RaisedPlatform",
+            new Vector3(0f, 1.5f, 29.5f),
+            new Vector3(30f, 3f, 5f),
             platformMaterial
         );
 
+        // The way up to the raised platform.
         CreateRamp(
             "ArenaRamp",
-            new Vector3(-3f, 0.4f, 13f),
-            new Vector3(8f, 0.8f, 7f),
-            -15f,
+            new Vector3(0f, 0f, 20f),
+            5f,
+            3f,
+            7f,
             platformMaterial
         );
 
         CreateBlock(
             "BlastJumpStart",
-            new Vector3(0f, 0.12f, 31.2f),
-            new Vector3(8f, 0.25f, 1.2f),
+            new Vector3(0f, 3f, 31.7f),
+            new Vector3(8f, 0.1f, 0.6f),
             accentMaterial
         );
 
         CreateBlock(
             "BlastJumpLanding",
-            new Vector3(0f, 0.12f, 51.8f),
+            new Vector3(0f, 3.12f, 51.8f),
             new Vector3(8f, 0.25f, 1.2f),
             accentMaterial
         );
 
         CreateBlock(
             "ExitTower",
-            new Vector3(0f, 3f, 65f),
+            new Vector3(0f, 6f, 65f),
             new Vector3(8f, 6f, 1f),
             wallMaterial
         );
@@ -373,21 +375,56 @@ public class PrototypeBootstrap : MonoBehaviour
         return block;
     }
 
+    // A solid ramp: starts flat on the floor and rises toward +z.
     private GameObject CreateRamp(
         string objectName,
-        Vector3 position,
-        Vector3 scale,
-        float angle,
+        Vector3 bottomCenter,
+        float width,
+        float height,
+        float length,
         Material material)
     {
-        GameObject ramp = CreateBlock(
-            objectName,
-            position,
-            scale,
-            material
-        );
+        float x = width / 2f;
 
-        ramp.transform.rotation = Quaternion.Euler(angle, 0f, 0f);
+        Vector3 frontLeft = new Vector3(-x, 0f, 0f);
+        Vector3 frontRight = new Vector3(x, 0f, 0f);
+        Vector3 backLeft = new Vector3(-x, 0f, length);
+        Vector3 backRight = new Vector3(x, 0f, length);
+        Vector3 topLeft = new Vector3(-x, height, length);
+        Vector3 topRight = new Vector3(x, height, length);
+
+        // Each side has its own corners, so the edges look sharp.
+        Mesh mesh = new Mesh();
+        mesh.name = objectName;
+        mesh.vertices = new[]
+        {
+            frontLeft, topLeft, topRight, frontRight,   // slope
+            backRight, topRight, topLeft, backLeft,     // back
+            frontLeft, frontRight, backRight, backLeft, // bottom
+            frontLeft, backLeft, topLeft,               // left side
+            frontRight, topRight, backRight             // right side
+        };
+        mesh.triangles = new[]
+        {
+            0, 1, 2, 0, 2, 3,
+            4, 5, 6, 4, 6, 7,
+            8, 9, 10, 8, 10, 11,
+            12, 13, 14,
+            15, 16, 17
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        GameObject ramp = new GameObject(objectName);
+        ramp.transform.SetParent(world);
+        ramp.transform.position = bottomCenter;
+        ramp.AddComponent<MeshFilter>().sharedMesh = mesh;
+        ramp.AddComponent<MeshRenderer>().sharedMaterial = material;
+
+        MeshCollider collider = ramp.AddComponent<MeshCollider>();
+        collider.convex = true;
+        collider.sharedMesh = mesh;
+
         return ramp;
     }
 
@@ -505,7 +542,7 @@ public class PrototypeBootstrap : MonoBehaviour
         chaser.transform.position = new Vector3(
             0f,
             1.1f,
-            22f
+            17f
         );
         chaser.GetComponent<Renderer>().sharedMaterial =
             enemyMaterial;
@@ -566,7 +603,7 @@ public class PrototypeBootstrap : MonoBehaviour
     {
         GameObject goal = CreateBlock(
             "ExtractionZone",
-            new Vector3(0f, 1.5f, 61.5f),
+            new Vector3(0f, 4.5f, 61.5f),
             new Vector3(10f, 3f, 1f),
             goalMaterial
         );
@@ -594,16 +631,16 @@ public class PrototypeBootstrap : MonoBehaviour
         // Two out-of-sync gates guarding the extraction zone.
         CreateLaserGate(
             "LaserGate_ExitA",
-            new Vector3(-7f, 1.25f, 55f),
-            new Vector3(7f, 1.25f, 55f),
+            new Vector3(-7f, 4.25f, 55f),
+            new Vector3(7f, 4.25f, 55f),
             1.8f,
             0f
         );
 
         CreateLaserGate(
             "LaserGate_ExitB",
-            new Vector3(7f, 1.25f, 58.5f),
-            new Vector3(-7f, 1.25f, 58.5f),
+            new Vector3(7f, 4.25f, 58.5f),
+            new Vector3(-7f, 4.25f, 58.5f),
             1.5f,
             0.7f
         );
@@ -612,7 +649,7 @@ public class PrototypeBootstrap : MonoBehaviour
         GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
         beacon.name = "ExtractionBeacon";
         beacon.transform.SetParent(world);
-        beacon.transform.position = new Vector3(0f, 5f, 61.5f);
+        beacon.transform.position = new Vector3(0f, 8f, 61.5f);
         beacon.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
         beacon.transform.localScale = Vector3.one * 1.2f;
         beacon.GetComponent<Renderer>().sharedMaterial = goalMaterial;

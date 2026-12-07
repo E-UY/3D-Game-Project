@@ -33,41 +33,50 @@ public static class LevelDecor
     }
 
     // Arrows on the floor from the start to the finish.
-    // The last number turns the arrow: 0 = forward, minus = left, plus = right.
+    // The last number tips the arrow so it lies flat on the ramp.
     private static void BuildRouteArrows(Material cyan)
     {
         AddArrow(new Vector3(0f, 0.03f, -11f), 0f, cyan);
         AddArrow(new Vector3(0f, 0.03f, -5f), 0f, cyan);
-        AddArrow(new Vector3(3f, 0.03f, 9.5f), 0f, cyan);
-        AddArrow(new Vector3(2.5f, 0.03f, 17f), -45f, cyan);
-        AddArrow(new Vector3(-5f, 0.03f, 24f), 0f, cyan);
-        AddArrow(new Vector3(-5f, 0.03f, 29f), 45f, cyan);
-        AddArrow(new Vector3(0f, 0.03f, 53.4f), 0f, cyan);
-        AddArrow(new Vector3(0f, 0.03f, 56.7f), 0f, cyan);
+        AddArrow(new Vector3(0f, 0.03f, 10f), 0f, cyan);
+        AddArrow(new Vector3(0f, 0.03f, 16f), 0f, cyan);
+        AddArrow(new Vector3(0f, RampHeight(22f) + 0.03f, 22f), RampAngle, cyan);
+        AddArrow(new Vector3(0f, RampHeight(25f) + 0.03f, 25f), RampAngle, cyan);
+        AddArrow(new Vector3(0f, 3.03f, 29f), 0f, cyan);
+        AddArrow(new Vector3(0f, 3.03f, 53.4f), 0f, cyan);
+        AddArrow(new Vector3(0f, 3.03f, 56.7f), 0f, cyan);
+    }
+
+    // The ramp in PrototypeBootstrap starts at z 20 and rises 3 over a length of 7.
+    private static readonly float RampAngle = -Mathf.Atan2(3f, 7f) * Mathf.Rad2Deg;
+
+    private static float RampHeight(float z)
+    {
+        return (z - 20f) * 3f / 7f;
     }
 
     // A yellow doorway around the finish.
     private static void BuildExitFrame(Material yellow)
     {
-        AddBar("ExitFrame_Left", new Vector3(-5.2f, 1.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow);
-        AddBar("ExitFrame_Right", new Vector3(5.2f, 1.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow);
-        AddBar("ExitFrame_Top", new Vector3(0f, 3.4f, 61.5f), new Vector3(10f, 0.4f, 0.4f), yellow);
-        AddBar("ExitFrame_Floor", new Vector3(0f, 0.03f, 61.5f), new Vector3(10f, 0.06f, 0.4f), yellow);
+        AddBar("ExitFrame_Left", new Vector3(-5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow);
+        AddBar("ExitFrame_Right", new Vector3(5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow);
+        AddBar("ExitFrame_Top", new Vector3(0f, 6.4f, 61.5f), new Vector3(10f, 0.4f, 0.4f), yellow);
+        AddBar("ExitFrame_Floor", new Vector3(0f, 3.03f, 61.5f), new Vector3(10f, 0.06f, 0.4f), yellow);
     }
 
     // Thin lines on the blocks so their shape shows in the dark.
     // Positions and sizes match the blocks in PrototypeBootstrap.
     private static void BuildEdges(Material white)
     {
-        AddOutline("LowPlatform", new Vector3(-8f, 1.5f, 17f), new Vector3(6f, 3f, 6f), 0f, white);
-        AddOutline("HighPlatform", new Vector3(8f, 3f, 24f), new Vector3(6f, 6f, 6f), 0f, white);
-        AddOutline("ArenaCenter", new Vector3(0f, 1.5f, 28f), new Vector3(7f, 3f, 5f), 0f, white);
-        AddOutline("ArenaRamp", new Vector3(-3f, 0.4f, 13f), new Vector3(8f, 0.8f, 7f), -15f, white);
-        AddOutline("StartFloor", new Vector3(0f, -0.5f, -7f), new Vector3(18f, 1f, 26f), 0f, white);
-        AddOutline("CombatArena", new Vector3(0f, -0.5f, 20f), new Vector3(30f, 1f, 24f), 0f, white);
-        AddOutline("ExitPlatform", new Vector3(0f, -0.5f, 58.25f), new Vector3(20f, 1f, 14.5f), 0f, white);
-        AddOutline("LeftBoundary", new Vector3(-16f, 3f, 4.5f), new Vector3(1f, 7f, 49f), 0f, white);
-        AddOutline("RightBoundary", new Vector3(16f, 3f, 4.5f), new Vector3(1f, 7f, 49f), 0f, white);
+        AddOutline("LowPlatform", new Vector3(-8f, 1.5f, 17f), new Vector3(6f, 3f, 6f), white);
+        AddOutline("HighPlatform", new Vector3(8f, 3f, 24f), new Vector3(6f, 6f, 6f), white);
+        AddOutline("RaisedPlatform", new Vector3(0f, 1.5f, 29.5f), new Vector3(30f, 3f, 5f), white);
+        AddRampEdges(white);
+        AddOutline("StartFloor", new Vector3(0f, -0.5f, -7f), new Vector3(18f, 1f, 26f), white);
+        AddOutline("CombatArena", new Vector3(0f, -0.5f, 20f), new Vector3(30f, 1f, 24f), white);
+        AddOutline("ExitPlatform", new Vector3(0f, 2.5f, 58.25f), new Vector3(20f, 1f, 14.5f), white);
+        AddOutline("LeftBoundary", new Vector3(-16f, 3f, 4.5f), new Vector3(1f, 7f, 49f), white);
+        AddOutline("RightBoundary", new Vector3(16f, 3f, 4.5f), new Vector3(1f, 7f, 49f), white);
     }
 
     // Four lines around the top of a block and one down each corner.
@@ -75,7 +84,6 @@ public static class LevelDecor
         string blockName,
         Vector3 center,
         Vector3 size,
-        float tilt,
         Material material)
     {
         const float width = 0.08f;
@@ -96,11 +104,22 @@ public static class LevelDecor
         }
 
         outline.position = center;
-        outline.rotation = Quaternion.Euler(tilt, 0f, 0f);
+    }
+
+    // A line up each side of the ramp.
+    private static void AddRampEdges(Material white)
+    {
+        float length = new Vector2(7f, 3f).magnitude;
+
+        foreach (float x in new[] { -2.5f, 2.5f })
+        {
+            Transform line = AddBar("Ramp_Edge", new Vector3(x, 1.5f, 23.5f), new Vector3(0.08f, 0.08f, length), white);
+            line.rotation = Quaternion.Euler(RampAngle, 0f, 0f);
+        }
     }
 
     // Two bars that meet in a point, like this: ^
-    private static void AddArrow(Vector3 position, float turn, Material material)
+    private static void AddArrow(Vector3 position, float tilt, Material material)
     {
         Transform arrow = new GameObject("RouteArrow").transform;
         arrow.SetParent(parent);
@@ -112,7 +131,7 @@ public static class LevelDecor
         right.localRotation = Quaternion.Euler(0f, -45f, 0f);
 
         arrow.position = position;
-        arrow.rotation = Quaternion.Euler(0f, turn, 0f);
+        arrow.rotation = Quaternion.Euler(tilt, 0f, 0f);
     }
 
     private static Transform AddBar(

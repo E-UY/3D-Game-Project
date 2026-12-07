@@ -12,9 +12,10 @@ public class GapBonus : MonoBehaviour
 {
     public PrototypePlayer player;
 
-    public float gapStartZ = 32f;      // where the arena floor ends
+    public float gapStartZ = 32f;      // where the raised platform ends
     public float gapEndZ = 51f;        // where the exit platform begins
     public float platformHalfWidth = 10f;
+    public float platformTop = 3f;     // height of the exit platform
 
     // A dash this many seconds before leaving the floor still counts as dashing.
     public float dashMemory = 0.5f;
@@ -64,7 +65,7 @@ public class GapBonus : MonoBehaviour
         float finishZ = controller.isGrounded ? gapEndZ - 0.5f : gapEndZ;
 
         bool madeIt = position.z > finishZ &&
-            position.y > -0.5f &&
+            position.y > platformTop - 0.5f &&
             Mathf.Abs(position.x) < platformHalfWidth;
 
         if (onArenaSide && madeIt)
@@ -83,7 +84,7 @@ public class GapBonus : MonoBehaviour
             lastFloorTime = Time.time;
 
         bool overExit = position.z > gapEndZ &&
-            position.y > -0.5f &&
+            position.y > platformTop - 0.5f &&
             Mathf.Abs(position.x) < platformHalfWidth;
 
         bool overGap = !controller.isGrounded &&
