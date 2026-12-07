@@ -551,27 +551,28 @@ public class PrototypeBootstrap : MonoBehaviour
         shotgun.recoil = weapon.AddComponent<WeaponRecoil>();
         weaponObject = weapon;
 
-        GameObject weaponBody = GameObject.CreatePrimitive(
-            PrimitiveType.Cube
-        );
+        BuildWeaponModel(weapon.transform);
+    }
 
-        weaponBody.name = "ShotgunBody";
-        weaponBody.transform.SetParent(weapon.transform);
-        weaponBody.transform.localPosition = Vector3.zero;
-        weaponBody.transform.localRotation = Quaternion.identity;
-        weaponBody.transform.localScale = new Vector3(
-            0.18f,
-            0.18f,
-            0.65f
-        );
-        weaponBody.GetComponent<Renderer>().sharedMaterial =
-            weaponMaterial;
+    // The gun the player sees. To move or turn it, open the prefab in
+    // Assets/_Project/Resources/Weapons.
+    private void BuildWeaponModel(Transform weapon)
+    {
+        GameObject model = Resources.Load<GameObject>("Weapons/NeonShotgun");
 
-        Collider weaponCollider =
-            weaponBody.GetComponent<Collider>();
+        if (model != null)
+        {
+            Instantiate(model, weapon, false);
+            return;
+        }
 
-        if (weaponCollider != null)
-            Destroy(weaponCollider);
+        // Backup: a plain box, in case the gun files are missing.
+        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = "ShotgunBody";
+        box.transform.SetParent(weapon, false);
+        box.transform.localScale = new Vector3(0.18f, 0.18f, 0.65f);
+        box.GetComponent<Renderer>().sharedMaterial = weaponMaterial;
+        Destroy(box.GetComponent<Collider>());
     }
 
     private void BuildEnemies()
