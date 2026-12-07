@@ -53,6 +53,9 @@ public class PrototypeBootstrap : MonoBehaviour
             MakeMaterial("Edge", new Color(0.45f, 0.5f, 0.65f), 0.6f)
         );
 
+        // A soft glow around the lasers, pillars, arrows and moon.
+        world.gameObject.AddComponent<GlowEffect>();
+
         BuildHud();
         BuildMenus();
     }
