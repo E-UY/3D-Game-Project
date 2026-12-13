@@ -33,6 +33,10 @@ public class GameMenu : MonoBehaviour
     private GameObject winPanel;
     private GameObject controlsPanel;
     private Text winStatsText;
+    private Text bestTimeText;
+
+    // Saved on this computer between play sessions.
+    private const string BestTimeKey = "VectorRun_BestTime";
 
     private float runStartTime;
     private int deaths;
@@ -104,13 +108,57 @@ public class GameMenu : MonoBehaviour
     public void ShowWin()
     {
         int destroyed = hostilesAtStart - TargetHealth.AliveCount;
+        float time = RunTime;
+
+        float best = GetBestTime();
+        bool newBest = best <= 0f || time < best;
+
+        if (newBest)
+        {
+            PlayerPrefs.SetFloat(BestTimeKey, time);
+            PlayerPrefs.Save();
+            best = time;
+        }
 
         winStatsText.text =
-            "Time   " + FormatTime(RunTime) + "\n" +
+            (newBest ? "NEW BEST TIME!\n" : "") +
+            "Time   " + FormatTime(time) + "\n" +
+            "Best   " + FormatTime(best) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
             "Resets   " + deaths;
 
+        winStatsText.color = newBest
+            ? new Color(1f, 0.85f, 0.3f)
+            : Color.white;
+
         SetState(State.Won);
+
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.PlayWin();
+    }
+
+    // 0 means no run has been finished yet.
+    public static float GetBestTime()
+    {
+        return PlayerPrefs.GetFloat(BestTimeKey, 0f);
+    }
+
+    private void ResetBestTime()
+    {
+        PlayerPrefs.DeleteKey(BestTimeKey);
+        PlayerPrefs.Save();
+        RefreshBestTimeLabel();
+    }
+
+    private void RefreshBestTimeLabel()
+    {
+        if (bestTimeText == null)
+            return;
+
+        float best = GetBestTime();
+        bestTimeText.text = best > 0f
+            ? "BEST TIME   " + FormatTime(best)
+            : "BEST TIME   --:--";
     }
 
     private void Restart()
@@ -150,6 +198,10 @@ public class GameMenu : MonoBehaviour
 
         // Freeze the world (enemies, obstacles, timer) while any menu is up.
         Time.timeScale = playing ? 1f : 0f;
+        GameAudio.SetPaused(!playing);
+
+        if (state == State.MainMenu)
+            RefreshBestTimeLabel();
 
         Cursor.visible = !playing;
         Cursor.lockState = playing
@@ -188,10 +240,17 @@ public class GameMenu : MonoBehaviour
             "Your gun is your jetpack. Blast your way to extraction.", 20,
             new Color(1f, 0.3f, 0.7f), new Vector2(0f, 105f), new Vector2(900f, 40f));
 
+        bestTimeText = CreateLabel(panel.transform, "BestTime", "", 22,
+            new Color(1f, 0.72f, 0.2f), new Vector2(0f, 65f), new Vector2(600f, 36f));
+
         CreateButton(panel.transform, "PLAY", new Vector2(0f, 10f), StartRun);
         CreateButton(panel.transform, "CONTROLS", new Vector2(0f, -60f),
             () => controlsPanel.SetActive(true));
         CreateButton(panel.transform, "QUIT", new Vector2(0f, -130f), Quit);
+
+        // Small button to clear the saved best time (handy before demos).
+        Button reset = CreateButton(panel.transform, "RESET BEST", new Vector2(0f, -200f), ResetBestTime);
+        reset.GetComponent<RectTransform>().sizeDelta = new Vector2(180f, 36f);
 
         return panel;
     }
@@ -221,10 +280,10 @@ public class GameMenu : MonoBehaviour
             new Color(1f, 0.72f, 0.2f), new Vector2(0f, 170f), new Vector2(1000f, 80f));
 
         winStatsText = CreateLabel(panel.transform, "Stats", "", 24,
-            Color.white, new Vector2(0f, 60f), new Vector2(700f, 120f));
+            Color.white, new Vector2(0f, 45f), new Vector2(700f, 180f));
 
-        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -60f), Restart);
-        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -130f), BackToMainMenu);
+        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -90f), Restart);
+        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -160f), BackToMainMenu);
 
         return panel;
     }

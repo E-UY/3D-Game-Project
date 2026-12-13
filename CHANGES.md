@@ -30,3 +30,13 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
 9. PhotoMode.cs: P freezes the game (timeScale 0, so enemies, laser gate animations and the timer stop),
    detaches the camera and lets you fly it (WASD, mouse, Space/Ctrl, Shift). Hides the weapon and HUD.
    P again snaps the camera back to the player and resumes. Esc is ignored while in photo mode.
+
+# Sound, particles, best time
+
+10. GameAudio.cs: all sounds synthesized at startup (no audio files). Shotgun blast, target hit,
+    looping 3D hum on each laser gate (louder up close), win jingle. Audio pauses with menus/photo mode;
+    the win jingle ignores the pause so it plays over the win screen.
+11. GameEffects.cs: ParticleSystems built in code. Muzzle flash (particles + 0.05 s point light),
+    sparks where shots land (orange on walls, red on targets), bigger burst when a target dies.
+12. Best time: saved with PlayerPrefs. Main menu shows it (with a RESET BEST button); win screen shows
+    "NEW BEST TIME!" when you beat it.

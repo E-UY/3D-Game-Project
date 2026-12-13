@@ -45,6 +45,9 @@ Shoot the floor or walls to launch yourself across the gap. Shoot red targets to
 - Camera feel: recoil kick, head bob, FOV punch when sprinting or launching
 - Moving obstacles: three animated laser gates that damage and knock back the player
 - HUD timer and hostiles counter
+- Sound (generated in code): shotgun blast, target hit, positional laser hum, win jingle
+- Muzzle flash (particles + light), hit sparks, and a burst when targets are destroyed
+- Best time saved between sessions, shown on the main menu and win screen ("NEW BEST TIME!")
 
 ## GitHub setup
 

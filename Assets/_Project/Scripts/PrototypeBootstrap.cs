@@ -20,6 +20,8 @@ public class PrototypeBootstrap : MonoBehaviour
     private PlayerHealth playerHealth;
     private GameObject weaponObject;
     private GameObject hudCanvasObject;
+    private Transform muzzlePoint;
+    private int laserGateCount;
 
     private void Awake()
     {
@@ -38,6 +40,7 @@ public class PrototypeBootstrap : MonoBehaviour
 
         BuildEnvironment();
         BuildPlayer();
+        BuildAudioAndEffects();
         BuildEnemies();
         BuildGoal();
         BuildObstacles();
@@ -430,6 +433,12 @@ public class PrototypeBootstrap : MonoBehaviour
         shotgun.recoil = weapon.AddComponent<WeaponRecoil>();
         weaponObject = weapon;
 
+        // Front of the barrel: where the muzzle flash comes out.
+        GameObject muzzle = new GameObject("Muzzle");
+        muzzle.transform.SetParent(weapon.transform, false);
+        muzzle.transform.localPosition = new Vector3(0f, 0f, 0.36f);
+        muzzlePoint = muzzle.transform;
+
         GameObject weaponBody = GameObject.CreatePrimitive(
             PrimitiveType.Cube
         );
@@ -546,6 +555,18 @@ public class PrototypeBootstrap : MonoBehaviour
         goal.AddComponent<GoalTrigger>();
     }
 
+    private void BuildAudioAndEffects()
+    {
+        GameObject audioObject = new GameObject("GameAudio");
+        audioObject.transform.SetParent(world);
+        audioObject.AddComponent<GameAudio>();
+
+        GameObject effectsObject = new GameObject("GameEffects");
+        effectsObject.transform.SetParent(world);
+        GameEffects effects = effectsObject.AddComponent<GameEffects>();
+        effects.Setup(muzzlePoint);
+    }
+
     private void BuildObstacles()
     {
         // Laser gate sweeping across the movement corridor.
@@ -623,6 +644,12 @@ public class PrototypeBootstrap : MonoBehaviour
         light.color = new Color(1f, 0.08f, 0.55f);
         light.range = 5f;
         light.intensity = 3f;
+
+        // Each gate hums at a slightly different pitch so they're easy to tell apart.
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.AttachLaserHum(gate, 0.92f + 0.08f * laserGateCount);
+
+        laserGateCount++;
 
         AnimationFactory.PlayLooping(
             gate,
