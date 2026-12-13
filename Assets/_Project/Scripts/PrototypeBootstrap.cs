@@ -16,6 +16,8 @@ public class PrototypeBootstrap : MonoBehaviour
     private Material playerMaterial;
     private Material weaponMaterial;
     private Material goalMaterial;
+    private Material railMaterial;
+    private Material railLightMaterial;
     private PrototypePlayer playerController;
     private PlayerHealth playerHealth;
     private GameObject weaponObject;
@@ -41,6 +43,23 @@ public class PrototypeBootstrap : MonoBehaviour
         BuildEnemies();
         BuildGoal();
         BuildObstacles();
+
+        // Crossing the gap with recoil instead of a dash earns a bonus.
+        world.gameObject.AddComponent<GapBonus>().player = playerController;
+
+        // Start pad, arrows and floor edges. Looks only.
+        LevelDecor.Build(
+            world,
+            accentMaterial,
+            MakeMaterial("Edge", new Color(0.45f, 0.5f, 0.65f), 0.6f)
+        );
+
+        // The exit door slides open when you walk up to it (Animator + clips).
+        ExitDoor.Build(world, playerController.transform, wallMaterial, goalMaterial, accentMaterial);
+
+        // A soft glow around the lasers, pillars, arrows and moon.
+        world.gameObject.AddComponent<GlowEffect>();
+
         BuildHud();
         BuildMenus();
     }
@@ -51,42 +70,52 @@ public class PrototypeBootstrap : MonoBehaviour
         RenderSettings.fogColor = new Color(0.015f, 0.02f, 0.06f);
         RenderSettings.fogDensity = 0.008f;
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.11f, 0.08f, 0.18f);
+        RenderSettings.ambientLight = new Color(0.3f, 0.28f, 0.42f);
 
         GameObject sunObject = new GameObject("Moonlight");
         Light sun = sunObject.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.intensity = 1.2f;
         sun.color = new Color(0.55f, 0.7f, 1f);
-        sun.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+        sun.transform.rotation = Quaternion.Euler(24f, -160f, 0f);
         sun.transform.SetParent(world);
 
-        CreatePointLight(
-            "MagentaLight",
-            new Vector3(-8f, 4f, 18f),
-            new Color(1f, 0.08f, 0.55f),
-            7f,
-            5f
-        );
+        // Stars, and a moon where this light comes from.
+        NightSky.Build(world, sun);
 
-        CreatePointLight(
+        // The moon is ahead of the player, so this soft light from behind
+        // keeps the near side of the blocks from going black.
+        GameObject fillObject = new GameObject("FillLight");
+        Light fill = fillObject.AddComponent<Light>();
+        fill.type = LightType.Directional;
+        fill.intensity = 0.8f;
+        fill.color = new Color(0.5f, 0.5f, 0.9f);
+        fill.transform.rotation = Quaternion.Euler(20f, 30f, 0f);
+        fill.transform.SetParent(world);
+
+        Light gapLight = CreatePointLight(
             "CyanLight",
-            new Vector3(8f, 5f, 27f),
+            new Vector3(0f, 7f, 31f),
             new Color(0.05f, 0.7f, 1f),
             8f,
-            6f
+            2f
         );
+
+        // The gap edge pulses: "jump from here".
+        AnimationFactory.PlayLooping(gapLight.gameObject, AnimationFactory.CreateLightPulseClip("GapLightPulse", 1f, 3f, 1.2f));
 
         // Spotlight #3: marks the extraction zone so players know where to go.
         CreateSpotLight(
             "ExtractionSpot",
-            new Vector3(0f, 12f, 50f),
-            new Vector3(0f, 0f, 54f),
+            new Vector3(0f, 15f, 57.5f),
+            new Vector3(0f, 3f, 61.5f),
             new Color(1f, 0.75f, 0.2f),
             25f,
             45f,
-            15f
+            6f
         );
+
+        AnimationFactory.PlayLooping(GameObject.Find("ExtractionSpot"), AnimationFactory.CreateLightPulseClip("ExitLightPulse", 5f, 8f, 1.8f));
     }
 
     private void CreateSpotLight(
@@ -112,7 +141,7 @@ public class PrototypeBootstrap : MonoBehaviour
         spot.shadows = LightShadows.Soft;
     }
 
-    private void CreatePointLight(
+    private Light CreatePointLight(
         string name,
         Vector3 position,
         Color color,
@@ -128,24 +157,16 @@ public class PrototypeBootstrap : MonoBehaviour
         point.color = color;
         point.range = range;
         point.intensity = intensity;
+        return point;
     }
 
     private void CreateMaterials()
     {
-        floorMaterial = MakeMaterial(
-            "Floor",
-            new Color(0.045f, 0.05f, 0.09f)
-        );
+        floorMaterial = LoadMaterial("FloorPanels");
 
-        wallMaterial = MakeMaterial(
-            "Wall",
-            new Color(0.09f, 0.08f, 0.15f)
-        );
+        wallMaterial = LoadMaterial("WallPanels");
 
-        platformMaterial = MakeMaterial(
-            "Platform",
-            new Color(0.12f, 0.16f, 0.26f)
-        );
+        platformMaterial = LoadMaterial("WallPanels");
 
         accentMaterial = MakeMaterial(
             "CyanAccent",
@@ -180,6 +201,24 @@ public class PrototypeBootstrap : MonoBehaviour
             new Color(1f, 0.65f, 0.05f),
             2f
         );
+
+        railMaterial = MakeMaterial(
+            "Rail",
+            new Color(0.03f, 0.035f, 0.05f)
+        );
+
+        // Soft magenta: the rail shows where the danger moves.
+        railLightMaterial = MakeMaterial(
+            "RailLight",
+            new Color(1f, 0.08f, 0.55f),
+            0.8f
+        );
+    }
+
+    // Gets a material file from Assets/_Project/Resources/Materials.
+    private Material LoadMaterial(string fileName)
+    {
+        return Resources.Load<Material>("Materials/" + fileName);
     }
 
     private Material MakeMaterial(
@@ -228,111 +267,181 @@ public class PrototypeBootstrap : MonoBehaviour
 
     private void BuildEnvironment()
     {
-        CreateBlock(
+        CreatePanelBlock(
             "StartFloor",
             new Vector3(0f, -0.5f, -11f),
             new Vector3(18f, 1f, 18f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "MovementCorridor",
             new Vector3(0f, -0.5f, 2f),
             new Vector3(18f, 1f, 8f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "CombatArena",
             new Vector3(0f, -0.5f, 20f),
             new Vector3(30f, 1f, 24f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "ExitPlatform",
-            new Vector3(0f, -0.5f, 48f),
-            new Vector3(20f, 1f, 20f),
+            new Vector3(0f, 2.5f, 58.25f),
+            new Vector3(20f, 1f, 14.5f),
             floorMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "LeftBoundary",
-            new Vector3(-16f, 3f, 20f),
-            new Vector3(1f, 7f, 80f),
+            new Vector3(-16f, 3f, 4.5f),
+            new Vector3(1f, 7f, 49f),
             wallMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "RightBoundary",
-            new Vector3(16f, 3f, 20f),
-            new Vector3(1f, 7f, 80f),
+            new Vector3(16f, 3f, 4.5f),
+            new Vector3(1f, 7f, 49f),
             wallMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "LowPlatform",
             new Vector3(-8f, 1.5f, 17f),
             new Vector3(6f, 3f, 6f),
             platformMaterial
         );
 
-        CreateBlock(
+        CreatePanelBlock(
             "HighPlatform",
             new Vector3(8f, 3f, 24f),
             new Vector3(6f, 6f, 6f),
             platformMaterial
         );
 
-        CreateBlock(
-            "ArenaCenter",
-            new Vector3(0f, 1.5f, 28f),
-            new Vector3(7f, 3f, 5f),
+        CreatePanelBlock(
+            "RaisedPlatform",
+            new Vector3(0f, 1.5f, 29.5f),
+            new Vector3(30f, 3f, 5f),
             platformMaterial
         );
 
+        // The way up to the raised platform.
         CreateRamp(
             "ArenaRamp",
-            new Vector3(-3f, 0.4f, 13f),
-            new Vector3(8f, 0.8f, 7f),
-            -15f,
+            new Vector3(0f, 0f, 20f),
+            5f,
+            3f,
+            7f,
             platformMaterial
         );
 
-        CreateBlock(
+        GameObject takeoffEdge = CreateBlock(
             "BlastJumpStart",
-            new Vector3(0f, 0.12f, 31.2f),
-            new Vector3(8f, 0.25f, 1.2f),
+            new Vector3(0f, 3f, 31.7f),
+            new Vector3(8f, 0.1f, 0.6f),
             accentMaterial
         );
 
-        CreateBlock(
+        GameObject landingEdge = CreateBlock(
             "BlastJumpLanding",
-            new Vector3(0f, 0.12f, 38.8f),
+            new Vector3(0f, 3.12f, 51.8f),
             new Vector3(8f, 0.25f, 1.2f),
             accentMaterial
         );
 
-        CreateBlock(
+        // The takeoff and landing edges pulse together with the gap light.
+        AnimationFactory.Glow(takeoffEdge, 0.6f, 1.5f, 1.2f);
+        AnimationFactory.Glow(landingEdge, 0.6f, 1.5f, 1.2f);
+
+        CreatePanelBlock(
             "ExitTower",
-            new Vector3(0f, 3f, 57.5f),
+            new Vector3(0f, 6f, 65f),
             new Vector3(8f, 6f, 1f),
             wallMaterial
         );
 
-        CreateBlock(
+        CreatePillar(
             "CyanPillar",
-            new Vector3(-11f, 3f, 24f),
-            new Vector3(1.5f, 6f, 1.5f),
-            accentMaterial
+            new Vector3(-11f, 0f, 24f),
+            LoadMaterial("GlowCyan"),
+            new Color(0.05f, 0.7f, 1f)
+        );
+
+        CreatePillar(
+            "MagentaPillar",
+            new Vector3(11f, 0f, 16f),
+            LoadMaterial("GlowMagenta"),
+            new Color(1f, 0.08f, 0.8f)
+        );
+    }
+
+    // A gray post with a wider cap, and a glowing strip down the corner
+    // that faces the player.
+    private void CreatePillar(
+        string objectName,
+        Vector3 floorPosition,
+        Material glow,
+        Color lightColor)
+    {
+        Material gray = LoadMaterial("PillarGray");
+
+        CreateBlock(
+            objectName,
+            floorPosition + new Vector3(0f, 2.5f, 0f),
+            new Vector3(1.5f, 5f, 1.5f),
+            gray
         );
 
         CreateBlock(
-            "MagentaPillar",
-            new Vector3(11f, 3f, 16f),
-            new Vector3(1.5f, 6f, 1.5f),
-            magentaMaterial
+            objectName + "_Cap",
+            floorPosition + new Vector3(0f, 5.5f, 0f),
+            new Vector3(1.9f, 1f, 1.9f),
+            gray
         );
+
+        // -1 or 1: the side that faces the middle of the arena.
+        float inward = floorPosition.x > 0f ? -1f : 1f;
+
+        GameObject strip = CreateBlock(
+            objectName + "_Glow",
+            floorPosition + new Vector3(0.5f * inward, 2.6f, -0.5f),
+            new Vector3(0.6f, 4.8f, 0.6f),
+            glow
+        );
+        Destroy(strip.GetComponent<Collider>());
+
+        // The strip and its light slowly breathe.
+        AnimationFactory.Glow(strip, 0.6f, 1.4f, 2.6f);
+
+        Light light = CreatePointLight(
+            objectName + "_Light",
+            floorPosition + new Vector3(1.4f * inward, 2f, -1.4f),
+            lightColor,
+            7f,
+            2.5f
+        );
+
+        // Without this, Unity may skip this light when many are near.
+        light.renderMode = LightRenderMode.ForcePixel;
+
+        AnimationFactory.PlayLooping(light.gameObject, AnimationFactory.CreateLightPulseClip(objectName + "_Breathe", 1.5f, 3.5f, 2.6f));
+    }
+
+    // A block with a panel texture.
+    private GameObject CreatePanelBlock(
+        string objectName,
+        Vector3 position,
+        Vector3 scale,
+        Material material)
+    {
+        GameObject block = CreateBlock(objectName, position, scale, material);
+        PanelTexture.Fit(block);
+        return block;
     }
 
     private GameObject CreateBlock(
@@ -356,21 +465,57 @@ public class PrototypeBootstrap : MonoBehaviour
         return block;
     }
 
+    // A solid ramp: starts flat on the floor and rises toward +z.
     private GameObject CreateRamp(
         string objectName,
-        Vector3 position,
-        Vector3 scale,
-        float angle,
+        Vector3 bottomCenter,
+        float width,
+        float height,
+        float length,
         Material material)
     {
-        GameObject ramp = CreateBlock(
-            objectName,
-            position,
-            scale,
-            material
-        );
+        float x = width / 2f;
 
-        ramp.transform.rotation = Quaternion.Euler(angle, 0f, 0f);
+        Vector3 frontLeft = new Vector3(-x, 0f, 0f);
+        Vector3 frontRight = new Vector3(x, 0f, 0f);
+        Vector3 backLeft = new Vector3(-x, 0f, length);
+        Vector3 backRight = new Vector3(x, 0f, length);
+        Vector3 topLeft = new Vector3(-x, height, length);
+        Vector3 topRight = new Vector3(x, height, length);
+
+        // Each side has its own corners, so the edges look sharp.
+        Mesh mesh = new Mesh();
+        mesh.name = objectName;
+        mesh.vertices = new[]
+        {
+            frontLeft, topLeft, topRight, frontRight,   // slope
+            backRight, topRight, topLeft, backLeft,     // back
+            frontLeft, frontRight, backRight, backLeft, // bottom
+            frontLeft, backLeft, topLeft,               // left side
+            frontRight, topRight, backRight             // right side
+        };
+        mesh.triangles = new[]
+        {
+            0, 1, 2, 0, 2, 3,
+            4, 5, 6, 4, 6, 7,
+            8, 9, 10, 8, 10, 11,
+            12, 13, 14,
+            15, 16, 17
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        GameObject ramp = new GameObject(objectName);
+        ramp.transform.SetParent(world);
+        ramp.transform.position = bottomCenter;
+        ramp.AddComponent<MeshFilter>().sharedMesh = mesh;
+        ramp.AddComponent<MeshRenderer>().sharedMaterial = material;
+        PanelTexture.Fit(ramp);
+
+        MeshCollider collider = ramp.AddComponent<MeshCollider>();
+        collider.convex = true;
+        collider.sharedMesh = mesh;
+
         return ramp;
     }
 
@@ -390,6 +535,12 @@ public class PrototypeBootstrap : MonoBehaviour
         controller.stepOffset = 0.35f;
 
         playerController = player.AddComponent<PrototypePlayer>();
+
+        // One dash, then a 3 second cooldown.
+        playerController.maxDashCharges = 1;
+        playerController.dashRechargeTime = 3f;
+        playerController.airDrag = 120f; // dash speed fades fast in the air too
+        playerController.ResetMotion();  // start with 1 dash ready, not 2
 
         GameObject cameraObject = new GameObject("Main Camera");
         cameraObject.transform.SetParent(player.transform);
@@ -430,27 +581,28 @@ public class PrototypeBootstrap : MonoBehaviour
         shotgun.recoil = weapon.AddComponent<WeaponRecoil>();
         weaponObject = weapon;
 
-        GameObject weaponBody = GameObject.CreatePrimitive(
-            PrimitiveType.Cube
-        );
+        BuildWeaponModel(weapon.transform);
+    }
 
-        weaponBody.name = "ShotgunBody";
-        weaponBody.transform.SetParent(weapon.transform);
-        weaponBody.transform.localPosition = Vector3.zero;
-        weaponBody.transform.localRotation = Quaternion.identity;
-        weaponBody.transform.localScale = new Vector3(
-            0.18f,
-            0.18f,
-            0.65f
-        );
-        weaponBody.GetComponent<Renderer>().sharedMaterial =
-            weaponMaterial;
+    // The gun the player sees. To move or turn it, open the prefab in
+    // Assets/_Project/Resources/Weapons.
+    private void BuildWeaponModel(Transform weapon)
+    {
+        GameObject model = Resources.Load<GameObject>("Weapons/NeonShotgun");
 
-        Collider weaponCollider =
-            weaponBody.GetComponent<Collider>();
+        if (model != null)
+        {
+            Instantiate(model, weapon, false);
+            return;
+        }
 
-        if (weaponCollider != null)
-            Destroy(weaponCollider);
+        // Backup: a plain box, in case the gun files are missing.
+        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = "ShotgunBody";
+        box.transform.SetParent(weapon, false);
+        box.transform.localScale = new Vector3(0.18f, 0.18f, 0.65f);
+        box.GetComponent<Renderer>().sharedMaterial = weaponMaterial;
+        Destroy(box.GetComponent<Collider>());
     }
 
     private void BuildEnemies()
@@ -482,7 +634,7 @@ public class PrototypeBootstrap : MonoBehaviour
         chaser.transform.position = new Vector3(
             0f,
             1.1f,
-            22f
+            17f
         );
         chaser.GetComponent<Renderer>().sharedMaterial =
             enemyMaterial;
@@ -504,7 +656,17 @@ public class PrototypeBootstrap : MonoBehaviour
             chaser.AddComponent<ChaserEnemy>();
         chaserLogic.target = playerController.transform;
         chaserLogic.playerHealth = playerHealth;
+
+        // Magenta light = it can hurt you. It moves with the chaser.
+        Light chaserLight = chaser.AddComponent<Light>();
+        chaserLight.type = LightType.Point;
+        chaserLight.color = new Color(1f, 0.08f, 0.55f);
+        chaserLight.range = 8f;
+        chaserLight.intensity = 4f;
+
+        RobotChaser.Build(chaser, playerController.transform);
     }
+
 
     private void CreateTarget(
         string objectName,
@@ -529,19 +691,24 @@ public class PrototypeBootstrap : MonoBehaviour
         TargetHealth health = target.AddComponent<TargetHealth>();
         health.maxHealth = healthAmount;
         health.body = body;
+
+        RobotTarget.Build(target, playerController.transform, LoadMaterial("GlowRed"));
     }
 
     private void BuildGoal()
     {
         GameObject goal = CreateBlock(
             "ExtractionZone",
-            new Vector3(0f, 1.5f, 54f),
+            new Vector3(0f, 4.5f, 61.5f),
             new Vector3(10f, 3f, 1f),
             goalMaterial
         );
 
         BoxCollider collider = goal.GetComponent<BoxCollider>();
         collider.isTrigger = true;
+
+        // Hide the solid block. LevelDecor draws a doorway here instead.
+        goal.GetComponent<Renderer>().enabled = false;
 
         goal.AddComponent<GoalTrigger>();
     }
@@ -560,16 +727,16 @@ public class PrototypeBootstrap : MonoBehaviour
         // Two out-of-sync gates guarding the extraction zone.
         CreateLaserGate(
             "LaserGate_ExitA",
-            new Vector3(-7f, 1.25f, 44f),
-            new Vector3(7f, 1.25f, 44f),
+            new Vector3(-7f, 4.25f, 55f),
+            new Vector3(7f, 4.25f, 55f),
             1.8f,
             0f
         );
 
         CreateLaserGate(
             "LaserGate_ExitB",
-            new Vector3(7f, 1.25f, 49f),
-            new Vector3(-7f, 1.25f, 49f),
+            new Vector3(7f, 4.25f, 58.5f),
+            new Vector3(-7f, 4.25f, 58.5f),
             1.5f,
             0.7f
         );
@@ -578,10 +745,11 @@ public class PrototypeBootstrap : MonoBehaviour
         GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
         beacon.name = "ExtractionBeacon";
         beacon.transform.SetParent(world);
-        beacon.transform.position = new Vector3(0f, 5f, 54f);
+        beacon.transform.position = new Vector3(0f, 8f, 61.5f);
         beacon.transform.rotation = Quaternion.Euler(45f, 0f, 45f);
         beacon.transform.localScale = Vector3.one * 1.2f;
         beacon.GetComponent<Renderer>().sharedMaterial = goalMaterial;
+        beacon.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         Destroy(beacon.GetComponent<Collider>());
 
         AnimationFactory.PlayLooping(
@@ -615,6 +783,12 @@ public class PrototypeBootstrap : MonoBehaviour
         gate.AddComponent<Rigidbody>();
         gate.AddComponent<LaserGate>();
 
+        // The box only does the hurting. What the player sees is built here:
+        // two posts with glowing beams, on a rail in the floor.
+        gate.GetComponent<Renderer>().enabled = false;
+        LaserGateLook.BuildGate(gate.transform, LoadMaterial("PillarGray"), railMaterial, LoadMaterial("GlowMagenta"));
+        LaserGateLook.BuildRail(world, objectName, from, to, gate.transform.localScale.y, railMaterial, railLightMaterial);
+
         // A little glow that travels with the gate.
         GameObject glow = new GameObject(objectName + "_Glow");
         glow.transform.SetParent(gate.transform, false);
@@ -623,6 +797,9 @@ public class PrototypeBootstrap : MonoBehaviour
         light.color = new Color(1f, 0.08f, 0.55f);
         light.range = 5f;
         light.intensity = 3f;
+
+        // The glow flickers together with the beams.
+        AnimationFactory.PlayLooping(glow, AnimationFactory.CreateLightPulseClip(objectName + "_Flicker", 2f, 4f, 0.22f));
 
         AnimationFactory.PlayLooping(
             gate,

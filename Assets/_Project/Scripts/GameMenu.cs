@@ -37,6 +37,7 @@ public class GameMenu : MonoBehaviour
     private float runStartTime;
     private int deaths;
     private int hostilesAtStart;
+    private bool recoilBonus;
 
     private void Awake()
     {
@@ -90,6 +91,7 @@ public class GameMenu : MonoBehaviour
     {
         runStartTime = Time.time;
         deaths = 0;
+        recoilBonus = false;
         hostilesAtStart = TargetHealth.AliveCount;
         SetState(State.Playing);
     }
@@ -105,15 +107,25 @@ public class GameMenu : MonoBehaviour
     // Team agreed on time + kills; the seconds-per-kill value is not decided yet.
     public const float SecondsSavedPerKill = 2f;
 
+    // Extra time bonus for crossing the gap with recoil instead of a dash (once per run).
+    public const float SecondsSavedByRecoil = 5f;
+
+    public void AwardRecoilBonus()
+    {
+        recoilBonus = true;
+    }
+
     public void ShowWin()
     {
         int destroyed = hostilesAtStart - TargetHealth.AliveCount;
-        float score = Mathf.Max(0f, RunTime - destroyed * SecondsSavedPerKill);
+        float gapBonus = recoilBonus ? SecondsSavedByRecoil : 0f;
+        float score = Mathf.Max(0f, RunTime - destroyed * SecondsSavedPerKill - gapBonus);
 
         winStatsText.text =
             "Time   " + FormatTime(RunTime) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
             "Resets   " + deaths + "\n" +
+            "Recoil bonus   " + (recoilBonus ? "-" + gapBonus + " s" : "none") + "\n" +
             "Score   " + FormatTime(score);
 
         SetState(State.Won);
@@ -222,7 +234,7 @@ public class GameMenu : MonoBehaviour
             new Color(1f, 0.72f, 0.2f), new Vector2(0f, 170f), new Vector2(1000f, 80f));
 
         winStatsText = CreateLabel(panel.transform, "Stats", "", 24,
-            Color.white, new Vector2(0f, 60f), new Vector2(700f, 120f));
+            Color.white, new Vector2(0f, 60f), new Vector2(700f, 150f));
 
         CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -60f), Restart);
         CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -130f), BackToMainMenu);
@@ -242,11 +254,11 @@ public class GameMenu : MonoBehaviour
             "Mouse  -  look\n" +
             "Shift  -  sprint\n" +
             "Space  -  jump (press again in the air to double jump)\n" +
-            "Left Ctrl  -  dash (jump right as you land to keep your speed)\n" +
+            "Left Ctrl  -  dash (3 second cooldown)\n" +
             "Left click  -  impulse shotgun (knocks YOU back too)\n" +
             "Esc  -  pause\n" +
             "P  -  photo mode (freeze + free camera)\n\n" +
-            "Shoot the floor behind you to launch across gaps.\n" +
+            "Cross the gap with a dash, or with one recoil shot for a bonus.\n" +
             "Dodge the laser gates. Reach the yellow zone.",
             22, Color.white, new Vector2(0f, 20f), new Vector2(900f, 280f));
 

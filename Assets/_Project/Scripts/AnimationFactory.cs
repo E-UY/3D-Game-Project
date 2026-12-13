@@ -60,6 +60,98 @@ public static class AnimationFactory
         return clip;
     }
 
+    // Makes a glowing material brighter and dimmer, like it is breathing.
+    // 'low' and 'high' multiply the material's own glow color.
+    public static AnimationClip CreateGlowPulseClip(
+        string name,
+        Color glow,
+        float low,
+        float high,
+        float seconds)
+    {
+        AnimationClip clip = NewClip(name);
+        AnimationCurve curve = Loop(low, high, seconds);
+
+        SetGlowCurves(clip, glow, curve);
+
+        clip.wrapMode = WrapMode.Loop;
+        return clip;
+    }
+
+    // A quick flash, then dark until the next loop. Starting copies one
+    // after another makes the light "run" along a line.
+    public static AnimationClip CreateFlashClip(
+        string name,
+        Color glow,
+        float low,
+        float high,
+        float seconds)
+    {
+        AnimationClip clip = NewClip(name);
+        AnimationCurve curve = new AnimationCurve(
+            new Keyframe(0f, low),
+            new Keyframe(seconds * 0.08f, high),
+            new Keyframe(seconds * 0.35f, low),
+            new Keyframe(seconds, low));
+
+        SetGlowCurves(clip, glow, curve);
+
+        clip.wrapMode = WrapMode.Loop;
+        return clip;
+    }
+
+    // Makes a Light brighter and dimmer.
+    public static AnimationClip CreateLightPulseClip(
+        string name,
+        float low,
+        float high,
+        float seconds)
+    {
+        AnimationClip clip = NewClip(name);
+        clip.SetCurve("", typeof(Light), "m_Intensity", Loop(low, high, seconds));
+        clip.wrapMode = WrapMode.Loop;
+        return clip;
+    }
+
+    // Goes from low up to high and back down in 'seconds'.
+    private static AnimationCurve Loop(float low, float high, float seconds)
+    {
+        return new AnimationCurve(
+            new Keyframe(0f, low),
+            new Keyframe(seconds / 2f, high),
+            new Keyframe(seconds, low));
+    }
+
+    // One curve for each color channel of the material's glow.
+    private static void SetGlowCurves(AnimationClip clip, Color glow, AnimationCurve brightness)
+    {
+        clip.SetCurve("", typeof(Material), "_EmissionColor.r", Scale(brightness, glow.r));
+        clip.SetCurve("", typeof(Material), "_EmissionColor.g", Scale(brightness, glow.g));
+        clip.SetCurve("", typeof(Material), "_EmissionColor.b", Scale(brightness, glow.b));
+    }
+
+    private static AnimationCurve Scale(AnimationCurve curve, float amount)
+    {
+        Keyframe[] keys = curve.keys;
+        for (int i = 0; i < keys.Length; i++)
+            keys[i].value *= amount;
+
+        return new AnimationCurve(keys);
+    }
+
+    // Plays a glow clip on an object, using its own material's glow color.
+    public static void Glow(GameObject target, float low, float high, float seconds, float startOffset = 0f, bool flash = false)
+    {
+        Material material = target.GetComponent<Renderer>().sharedMaterial;
+        Color glow = material.GetColor("_EmissionColor");
+
+        AnimationClip clip = flash
+            ? CreateFlashClip(target.name + "_Flash", glow, low, high, seconds)
+            : CreateGlowPulseClip(target.name + "_Glow", glow, low, high, seconds);
+
+        PlayLooping(target, clip, startOffset);
+    }
+
     // Adds an Animation component, registers the clip, and starts it.
     public static Animation PlayLooping(
         GameObject target,
