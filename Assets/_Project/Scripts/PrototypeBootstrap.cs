@@ -16,6 +16,8 @@ public class PrototypeBootstrap : MonoBehaviour
     private Material playerMaterial;
     private Material weaponMaterial;
     private Material goalMaterial;
+    private Material railMaterial;
+    private Material railLightMaterial;
     private PrototypePlayer playerController;
     private PlayerHealth playerHealth;
     private GameObject weaponObject;
@@ -191,6 +193,18 @@ public class PrototypeBootstrap : MonoBehaviour
             "Goal",
             new Color(1f, 0.65f, 0.05f),
             2f
+        );
+
+        railMaterial = MakeMaterial(
+            "Rail",
+            new Color(0.03f, 0.035f, 0.05f)
+        );
+
+        // Soft magenta: the rail shows where the danger moves.
+        railLightMaterial = MakeMaterial(
+            "RailLight",
+            new Color(1f, 0.08f, 0.55f),
+            0.8f
         );
     }
 
@@ -748,6 +762,12 @@ public class PrototypeBootstrap : MonoBehaviour
         gate.GetComponent<BoxCollider>().isTrigger = true;
         gate.AddComponent<Rigidbody>();
         gate.AddComponent<LaserGate>();
+
+        // The box only does the hurting. What the player sees is built here:
+        // two posts with glowing beams, on a rail in the floor.
+        gate.GetComponent<Renderer>().enabled = false;
+        LaserGateLook.BuildGate(gate.transform, LoadMaterial("PillarGray"), railMaterial, LoadMaterial("GlowMagenta"));
+        LaserGateLook.BuildRail(world, objectName, from, to, gate.transform.localScale.y, railMaterial, railLightMaterial);
 
         // A little glow that travels with the gate.
         GameObject glow = new GameObject(objectName + "_Glow");
