@@ -1,9 +1,10 @@
 using UnityEngine;
 
-// Looks only: start pad, route arrows, ramp lines, exit frame, and floor edges.
+// Looks only: start pad, route arrows, ramp lines and floor edges.
 // Nothing here has a collider, so it never changes how the game plays.
 //
-// Color rule: cyan = go here, yellow = finish, white = edge of a floor.
+// Color rule: cyan = go here, white = edge of a floor. (The finish has its own
+// yellow-lit door: see ExitDoor.cs.)
 public static class LevelDecor
 {
     private static Transform parent;
@@ -11,7 +12,6 @@ public static class LevelDecor
     public static void Build(
         Transform world,
         Material cyan,
-        Material yellow,
         Material white)
     {
         parent = new GameObject("LevelDecor").transform;
@@ -20,7 +20,6 @@ public static class LevelDecor
         BuildStartPad(cyan);
         BuildRouteArrows(cyan);
         AddRampEdges(cyan);
-        BuildExitFrame(yellow);
         BuildEdges(white);
     }
 
@@ -64,22 +63,6 @@ public static class LevelDecor
     private static float RampHeight(float z)
     {
         return (z - 20f) * 3f / 7f;
-    }
-
-    // A yellow doorway around the finish.
-    private static void BuildExitFrame(Material yellow)
-    {
-        Transform[] frame =
-        {
-            AddBar("ExitFrame_Left", new Vector3(-5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow),
-            AddBar("ExitFrame_Right", new Vector3(5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow),
-            AddBar("ExitFrame_Top", new Vector3(0f, 6.4f, 61.5f), new Vector3(10f, 0.4f, 0.4f), yellow),
-            AddBar("ExitFrame_Floor", new Vector3(0f, 3.03f, 61.5f), new Vector3(10f, 0.06f, 0.4f), yellow)
-        };
-
-        // The doorway slowly glows brighter and dimmer, calling the player.
-        foreach (Transform bar in frame)
-            AnimationFactory.Glow(bar.gameObject, 0.7f, 1.6f, 1.8f);
     }
 
     // Thin lines on the floor edges, so the player sees where they could fall.

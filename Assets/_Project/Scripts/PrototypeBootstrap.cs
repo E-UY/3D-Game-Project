@@ -47,13 +47,15 @@ public class PrototypeBootstrap : MonoBehaviour
         // Crossing the gap with recoil instead of a dash earns a bonus.
         world.gameObject.AddComponent<GapBonus>().player = playerController;
 
-        // Start pad, arrows, exit doorway and floor edges. Looks only.
+        // Start pad, arrows and floor edges. Looks only.
         LevelDecor.Build(
             world,
             accentMaterial,
-            goalMaterial,
             MakeMaterial("Edge", new Color(0.45f, 0.5f, 0.65f), 0.6f)
         );
+
+        // The exit door slides open when you walk up to it (Animator + clips).
+        ExitDoor.Build(world, playerController.transform, wallMaterial, goalMaterial, accentMaterial);
 
         // A soft glow around the lasers, pillars, arrows and moon.
         world.gameObject.AddComponent<GlowEffect>();
@@ -110,10 +112,10 @@ public class PrototypeBootstrap : MonoBehaviour
             new Color(1f, 0.75f, 0.2f),
             25f,
             45f,
-            35f
+            6f
         );
 
-        AnimationFactory.PlayLooping(GameObject.Find("ExtractionSpot"), AnimationFactory.CreateLightPulseClip("ExitLightPulse", 26f, 42f, 1.8f));
+        AnimationFactory.PlayLooping(GameObject.Find("ExtractionSpot"), AnimationFactory.CreateLightPulseClip("ExitLightPulse", 5f, 8f, 1.8f));
     }
 
     private void CreateSpotLight(
