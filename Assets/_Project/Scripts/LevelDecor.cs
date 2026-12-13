@@ -37,15 +37,25 @@ public static class LevelDecor
     // The last number tips the arrow so it lies flat on the ramp.
     private static void BuildRouteArrows(Material cyan)
     {
-        AddArrow(new Vector3(0f, 0.03f, -11f), 0f, cyan);
-        AddArrow(new Vector3(0f, 0.03f, -5f), 0f, cyan);
-        AddArrow(new Vector3(0f, 0.03f, 10f), 0f, cyan);
-        AddArrow(new Vector3(0f, 0.03f, 16f), 0f, cyan);
-        AddArrow(new Vector3(0f, RampHeight(22f) + 0.03f, 22f), RampAngle, cyan);
-        AddArrow(new Vector3(0f, RampHeight(25f) + 0.03f, 25f), RampAngle, cyan);
-        AddArrow(new Vector3(0f, 3.03f, 29f), 0f, cyan);
-        AddArrow(new Vector3(0f, 3.03f, 53.4f), 0f, cyan);
-        AddArrow(new Vector3(0f, 3.03f, 56.7f), 0f, cyan);
+        Transform[] arrows =
+        {
+            AddArrow(new Vector3(0f, 0.03f, -11f), 0f, cyan),
+            AddArrow(new Vector3(0f, 0.03f, -5f), 0f, cyan),
+            AddArrow(new Vector3(0f, 0.03f, 10f), 0f, cyan),
+            AddArrow(new Vector3(0f, 0.03f, 16f), 0f, cyan),
+            AddArrow(new Vector3(0f, RampHeight(22f) + 0.03f, 22f), RampAngle, cyan),
+            AddArrow(new Vector3(0f, RampHeight(25f) + 0.03f, 25f), RampAngle, cyan),
+            AddArrow(new Vector3(0f, 3.03f, 29f), 0f, cyan),
+            AddArrow(new Vector3(0f, 3.03f, 53.4f), 0f, cyan),
+            AddArrow(new Vector3(0f, 3.03f, 56.7f), 0f, cyan)
+        };
+
+        // The arrows light up one after another, from the start to the exit.
+        for (int i = 0; i < arrows.Length; i++)
+        {
+            foreach (Transform bar in arrows[i])
+                AnimationFactory.Glow(bar.gameObject, 0.25f, 2.2f, 2.4f, -i * 0.16f, true);
+        }
     }
 
     // The ramp in PrototypeBootstrap starts at z 20 and rises 3 over a length of 7.
@@ -59,10 +69,17 @@ public static class LevelDecor
     // A yellow doorway around the finish.
     private static void BuildExitFrame(Material yellow)
     {
-        AddBar("ExitFrame_Left", new Vector3(-5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow);
-        AddBar("ExitFrame_Right", new Vector3(5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow);
-        AddBar("ExitFrame_Top", new Vector3(0f, 6.4f, 61.5f), new Vector3(10f, 0.4f, 0.4f), yellow);
-        AddBar("ExitFrame_Floor", new Vector3(0f, 3.03f, 61.5f), new Vector3(10f, 0.06f, 0.4f), yellow);
+        Transform[] frame =
+        {
+            AddBar("ExitFrame_Left", new Vector3(-5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow),
+            AddBar("ExitFrame_Right", new Vector3(5.2f, 4.8f, 61.5f), new Vector3(0.4f, 3.6f, 0.4f), yellow),
+            AddBar("ExitFrame_Top", new Vector3(0f, 6.4f, 61.5f), new Vector3(10f, 0.4f, 0.4f), yellow),
+            AddBar("ExitFrame_Floor", new Vector3(0f, 3.03f, 61.5f), new Vector3(10f, 0.06f, 0.4f), yellow)
+        };
+
+        // The doorway slowly glows brighter and dimmer, calling the player.
+        foreach (Transform bar in frame)
+            AnimationFactory.Glow(bar.gameObject, 0.7f, 1.6f, 1.8f);
     }
 
     // Thin lines on the floor edges, so the player sees where they could fall.
@@ -114,7 +131,7 @@ public static class LevelDecor
     }
 
     // Two bars that meet in a point, like this: ^
-    private static void AddArrow(Vector3 position, float tilt, Material material)
+    private static Transform AddArrow(Vector3 position, float tilt, Material material)
     {
         Transform arrow = new GameObject("RouteArrow").transform;
         arrow.SetParent(parent);
@@ -127,6 +144,7 @@ public static class LevelDecor
 
         arrow.position = position;
         arrow.rotation = Quaternion.Euler(tilt, 0f, 0f);
+        return arrow;
     }
 
     private static Transform AddBar(

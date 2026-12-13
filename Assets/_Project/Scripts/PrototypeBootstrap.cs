@@ -91,13 +91,16 @@ public class PrototypeBootstrap : MonoBehaviour
         fill.transform.rotation = Quaternion.Euler(20f, 30f, 0f);
         fill.transform.SetParent(world);
 
-        CreatePointLight(
+        Light gapLight = CreatePointLight(
             "CyanLight",
             new Vector3(0f, 7f, 31f),
             new Color(0.05f, 0.7f, 1f),
             8f,
             2f
         );
+
+        // The gap edge pulses: "jump from here".
+        AnimationFactory.PlayLooping(gapLight.gameObject, AnimationFactory.CreateLightPulseClip("GapLightPulse", 1f, 3f, 1.2f));
 
         // Spotlight #3: marks the extraction zone so players know where to go.
         CreateSpotLight(
@@ -109,6 +112,8 @@ public class PrototypeBootstrap : MonoBehaviour
             45f,
             35f
         );
+
+        AnimationFactory.PlayLooping(GameObject.Find("ExtractionSpot"), AnimationFactory.CreateLightPulseClip("ExitLightPulse", 26f, 42f, 1.8f));
     }
 
     private void CreateSpotLight(
@@ -333,19 +338,23 @@ public class PrototypeBootstrap : MonoBehaviour
             platformMaterial
         );
 
-        CreateBlock(
+        GameObject takeoffEdge = CreateBlock(
             "BlastJumpStart",
             new Vector3(0f, 3f, 31.7f),
             new Vector3(8f, 0.1f, 0.6f),
             accentMaterial
         );
 
-        CreateBlock(
+        GameObject landingEdge = CreateBlock(
             "BlastJumpLanding",
             new Vector3(0f, 3.12f, 51.8f),
             new Vector3(8f, 0.25f, 1.2f),
             accentMaterial
         );
+
+        // The takeoff and landing edges pulse together with the gap light.
+        AnimationFactory.Glow(takeoffEdge, 0.6f, 1.5f, 1.2f);
+        AnimationFactory.Glow(landingEdge, 0.6f, 1.5f, 1.2f);
 
         CreatePanelBlock(
             "ExitTower",
@@ -404,6 +413,9 @@ public class PrototypeBootstrap : MonoBehaviour
         );
         Destroy(strip.GetComponent<Collider>());
 
+        // The strip and its light slowly breathe.
+        AnimationFactory.Glow(strip, 0.6f, 1.4f, 2.6f);
+
         Light light = CreatePointLight(
             objectName + "_Light",
             floorPosition + new Vector3(1.4f * inward, 2f, -1.4f),
@@ -414,6 +426,8 @@ public class PrototypeBootstrap : MonoBehaviour
 
         // Without this, Unity may skip this light when many are near.
         light.renderMode = LightRenderMode.ForcePixel;
+
+        AnimationFactory.PlayLooping(light.gameObject, AnimationFactory.CreateLightPulseClip(objectName + "_Breathe", 1.5f, 3.5f, 2.6f));
     }
 
     // A block with a panel texture.
@@ -777,6 +791,9 @@ public class PrototypeBootstrap : MonoBehaviour
         light.color = new Color(1f, 0.08f, 0.55f);
         light.range = 5f;
         light.intensity = 3f;
+
+        // The glow flickers together with the beams.
+        AnimationFactory.PlayLooping(glow, AnimationFactory.CreateLightPulseClip(objectName + "_Flicker", 2f, 4f, 0.22f));
 
         AnimationFactory.PlayLooping(
             gate,
