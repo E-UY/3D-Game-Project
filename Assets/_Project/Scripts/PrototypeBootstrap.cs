@@ -661,6 +661,8 @@ public class PrototypeBootstrap : MonoBehaviour
         chaserLight.color = new Color(1f, 0.08f, 0.55f);
         chaserLight.range = 8f;
         chaserLight.intensity = 4f;
+
+        RobotChaser.Build(chaser, playerController.transform);
     }
 
 
