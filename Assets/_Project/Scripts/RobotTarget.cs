@@ -71,6 +71,9 @@ public class RobotTarget : MonoBehaviour
         robot.hoverLight.type = LightType.Point;
         robot.hoverLight.color = TargetRed;
         robot.hoverLight.range = 3.5f;
+        // "Important": always drawn at full quality, so Unity's limit of
+        // 4 full-quality lights per surface can't hide it.
+        robot.hoverLight.renderMode = LightRenderMode.ForcePixel;
         AnimationFactory.PlayLooping(lightObject,
             AnimationFactory.CreateLightPulseClip(target.name + "_HoverLight", 1.2f, 2.6f, 1.4f));
 
