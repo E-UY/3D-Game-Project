@@ -33,14 +33,11 @@ public class GameMenu : MonoBehaviour
     private GameObject winPanel;
     private GameObject controlsPanel;
     private Text winStatsText;
-    private Text bestTimeText;
-
-    // Saved on this computer between play sessions.
-    private const string BestTimeKey = "VectorRun_BestTime";
 
     private float runStartTime;
     private int deaths;
     private int hostilesAtStart;
+    private bool recoilBonus;
 
     private void Awake()
     {
@@ -94,6 +91,7 @@ public class GameMenu : MonoBehaviour
     {
         runStartTime = Time.time;
         deaths = 0;
+        recoilBonus = false;
         hostilesAtStart = TargetHealth.AliveCount;
         SetState(State.Playing);
     }
@@ -105,60 +103,32 @@ public class GameMenu : MonoBehaviour
 
     public float RunTime => Time.time - runStartTime;
 
+    // Score = run time minus a time bonus for each enemy defeated. Lower is better.
+    // Team agreed on time + kills; the seconds-per-kill value is not decided yet.
+    public const float SecondsSavedPerKill = 2f;
+
+    // Extra time bonus for crossing the gap with recoil instead of a dash (once per run).
+    public const float SecondsSavedByRecoil = 5f;
+
+    public void AwardRecoilBonus()
+    {
+        recoilBonus = true;
+    }
+
     public void ShowWin()
     {
         int destroyed = hostilesAtStart - TargetHealth.AliveCount;
-        float time = RunTime;
-
-        float best = GetBestTime();
-        bool newBest = best <= 0f || time < best;
-
-        if (newBest)
-        {
-            PlayerPrefs.SetFloat(BestTimeKey, time);
-            PlayerPrefs.Save();
-            best = time;
-        }
+        float gapBonus = recoilBonus ? SecondsSavedByRecoil : 0f;
+        float score = Mathf.Max(0f, RunTime - destroyed * SecondsSavedPerKill - gapBonus);
 
         winStatsText.text =
-            (newBest ? "NEW BEST TIME!\n" : "") +
-            "Time   " + FormatTime(time) + "\n" +
-            "Best   " + FormatTime(best) + "\n" +
+            "Time   " + FormatTime(RunTime) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
-            "Resets   " + deaths;
-
-        winStatsText.color = newBest
-            ? new Color(1f, 0.85f, 0.3f)
-            : Color.white;
+            "Resets   " + deaths + "\n" +
+            "Recoil bonus   " + (recoilBonus ? "-" + gapBonus + " s" : "none") + "\n" +
+            "Score   " + FormatTime(score);
 
         SetState(State.Won);
-
-        if (GameAudio.Instance != null)
-            GameAudio.Instance.PlayWin();
-    }
-
-    // 0 means no run has been finished yet.
-    public static float GetBestTime()
-    {
-        return PlayerPrefs.GetFloat(BestTimeKey, 0f);
-    }
-
-    private void ResetBestTime()
-    {
-        PlayerPrefs.DeleteKey(BestTimeKey);
-        PlayerPrefs.Save();
-        RefreshBestTimeLabel();
-    }
-
-    private void RefreshBestTimeLabel()
-    {
-        if (bestTimeText == null)
-            return;
-
-        float best = GetBestTime();
-        bestTimeText.text = best > 0f
-            ? "BEST TIME   " + FormatTime(best)
-            : "BEST TIME   --:--";
     }
 
     private void Restart()
@@ -198,10 +168,6 @@ public class GameMenu : MonoBehaviour
 
         // Freeze the world (enemies, obstacles, timer) while any menu is up.
         Time.timeScale = playing ? 1f : 0f;
-        GameAudio.SetPaused(!playing);
-
-        if (state == State.MainMenu)
-            RefreshBestTimeLabel();
 
         Cursor.visible = !playing;
         Cursor.lockState = playing
@@ -231,28 +197,16 @@ public class GameMenu : MonoBehaviour
 
     private GameObject BuildMainMenu()
     {
-        GameObject panel = CreatePanel("MainMenu", new Color(0.01f, 0.01f, 0.04f, 0.82f));
-
-        CreateLabel(panel.transform, "Title", "VECTOR//RUN", 64,
-            new Color(0.05f, 0.8f, 1f), new Vector2(0f, 170f), new Vector2(900f, 90f));
-
-        CreateLabel(panel.transform, "Tagline",
-            "Your gun is your jetpack. Blast your way to extraction.", 20,
-            new Color(1f, 0.3f, 0.7f), new Vector2(0f, 105f), new Vector2(900f, 40f));
-
-        bestTimeText = CreateLabel(panel.transform, "BestTime", "", 22,
-            new Color(1f, 0.72f, 0.2f), new Vector2(0f, 65f), new Vector2(600f, 36f));
-
-        CreateButton(panel.transform, "PLAY", new Vector2(0f, 10f), StartRun);
-        CreateButton(panel.transform, "CONTROLS", new Vector2(0f, -60f),
-            () => controlsPanel.SetActive(true));
-        CreateButton(panel.transform, "QUIT", new Vector2(0f, -130f), Quit);
-
-        // Small button to clear the saved best time (handy before demos).
-        Button reset = CreateButton(panel.transform, "RESET BEST", new Vector2(0f, -200f), ResetBestTime);
-        reset.GetComponent<RectTransform>().sizeDelta = new Vector2(180f, 36f);
-
-        return panel;
+        // The landing page lives in LandingPage.cs; GameMenu only supplies
+        // the actions and tells it when keyboard input should be ignored
+        // (the controls panel opens on top of it).
+        return LandingPage.Build(
+            transform,
+            font,
+            StartRun,
+            () => controlsPanel.SetActive(true),
+            Quit,
+            () => controlsPanel != null && controlsPanel.activeSelf);
     }
 
     private GameObject BuildPauseMenu()
@@ -280,10 +234,10 @@ public class GameMenu : MonoBehaviour
             new Color(1f, 0.72f, 0.2f), new Vector2(0f, 170f), new Vector2(1000f, 80f));
 
         winStatsText = CreateLabel(panel.transform, "Stats", "", 24,
-            Color.white, new Vector2(0f, 45f), new Vector2(700f, 180f));
+            Color.white, new Vector2(0f, 60f), new Vector2(700f, 150f));
 
-        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -90f), Restart);
-        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -160f), BackToMainMenu);
+        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -60f), Restart);
+        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -130f), BackToMainMenu);
 
         return panel;
     }
@@ -299,11 +253,12 @@ public class GameMenu : MonoBehaviour
             "WASD  -  move\n" +
             "Mouse  -  look\n" +
             "Shift  -  sprint\n" +
-            "Space  -  jump\n" +
+            "Space  -  jump (press again in the air to double jump)\n" +
+            "Left Ctrl  -  dash (3 second cooldown)\n" +
             "Left click  -  impulse shotgun (knocks YOU back too)\n" +
             "Esc  -  pause\n" +
             "P  -  photo mode (freeze + free camera)\n\n" +
-            "Shoot the floor behind you to launch across gaps.\n" +
+            "Cross the gap with a dash, or with one recoil shot for a bonus.\n" +
             "Dodge the laser gates. Reach the yellow zone.",
             22, Color.white, new Vector2(0f, 20f), new Vector2(900f, 280f));
 

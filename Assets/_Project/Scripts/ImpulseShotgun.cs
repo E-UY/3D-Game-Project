@@ -16,6 +16,9 @@ public class ImpulseShotgun : MonoBehaviour
 
     private float nextFireTime;
 
+    // When the last shot pushed the player. GapBonus uses it to allow one shot over the gap.
+    public float LastRecoilTime { get; private set; } = -100f;
+
     private void Update()
     {
         if (GameMenu.IsOpen || PhotoMode.Active)
@@ -39,13 +42,9 @@ public class ImpulseShotgun : MonoBehaviour
 
         Debug.DrawRay(origin, direction * range, Color.cyan, 0.2f);
 
-        if (GameAudio.Instance != null)
-            GameAudio.Instance.PlayShot();
-
-        if (GameEffects.Instance != null)
-            GameEffects.Instance.MuzzleFlash();
-
-        if (!Physics.Raycast(
+        // Only a hit can hurt something. The push below happens on every
+        // shot, so the gun also works over empty space like the gap.
+        if (Physics.Raycast(
                 origin,
                 direction,
                 out RaycastHit hit,
@@ -53,17 +52,27 @@ public class ImpulseShotgun : MonoBehaviour
                 ~0,
                 QueryTriggerInteraction.Ignore))
         {
-            return;
+            HitTarget(hit, direction);
         }
 
+        if (player != null)
+        {
+            Vector3 recoilDirection =
+                (-direction + Vector3.up * upwardBias).normalized;
+
+            player.AddImpulse(recoilDirection * playerImpulse);
+            LastRecoilTime = Time.time;
+            player.AddCameraKick(recoilKick);
+        }
+
+        if (recoil != null)
+            recoil.Kick();
+    }
+
+    private void HitTarget(RaycastHit hit, Vector3 direction)
+    {
         TargetHealth target =
             hit.collider.GetComponentInParent<TargetHealth>();
-
-        if (GameEffects.Instance != null)
-            GameEffects.Instance.HitSparks(hit.point, hit.normal, target != null);
-
-        if (target != null && GameAudio.Instance != null)
-            GameAudio.Instance.PlayHit();
 
         if (target != null)
         {
@@ -82,17 +91,5 @@ public class ImpulseShotgun : MonoBehaviour
                 ForceMode.Impulse
             );
         }
-
-        if (player != null)
-        {
-            Vector3 recoilDirection =
-                (-direction + Vector3.up * upwardBias).normalized;
-
-            player.AddImpulse(recoilDirection * playerImpulse);
-            player.AddCameraKick(recoilKick);
-        }
-
-        if (recoil != null)
-            recoil.Kick();
     }
 }

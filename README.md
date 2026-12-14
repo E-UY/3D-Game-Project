@@ -24,22 +24,23 @@ The project uses GitHub through normal Git/GitHub Desktop workflows and does not
 - WASD: move
 - Mouse: look
 - Left Shift: sprint
-- Space: jump
+- Space: jump (press again in mid-air for a double jump; momentum is kept)
+- Left Ctrl: dash (faster than sprint, 3 second cooldown)
 - Left mouse: impulse shotgun (launches player back as well)
 - Escape: pause menu
 - P: photo mode (freezes the game; fly the camera with WASD + mouse, Space/Ctrl up/down, Shift fast, H hides the hint, P again to exit)
 
-Shoot the floor or walls to launch yourself across the gap. Shoot red targets to destroy them. Dodge the magenta laser gates. Reach the yellow extraction zone.
+There are two ways across the gap: dash in the air, or launch yourself with shotgun recoil. You only get one shot over the gap. Recoil is harder and takes 5 seconds off your score. Shoot red targets to destroy them. Dodge the magenta laser gates. Reach the yellow extraction zone.
 
 ## Prototype contents
 
 - Graybox cyberpunk-inspired arena
 - First-person CharacterController movement
-- Sprint, jump, and impulse movement
+- Sprint, jump, dash, and impulse movement
 - Impulse shotgun with damage and knockback
 - Static targets and one chasing enemy
 - Health, respawn, crosshair, instructions, and extraction message
-- Main menu, controls screen, pause menu (Esc), win screen with run time / hostiles destroyed / resets
+- Landing page (animated title, flythrough of the level behind it, W/S + Enter or mouse), controls screen, pause menu (Esc), win screen with run time / hostiles destroyed / resets
 - Three light types: directional moonlight, colored point lights, spotlight on the extraction zone
 - Animation: runtime-built AnimationClips (sliding laser gates, bobbing goal beacon) + procedural shotgun recoil
 - Camera feel: recoil kick, head bob, FOV punch when sprinting or launching

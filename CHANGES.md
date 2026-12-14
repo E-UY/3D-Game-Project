@@ -31,12 +31,32 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
    detaches the camera and lets you fly it (WASD, mouse, Space/Ctrl, Shift). Hides the weapon and HUD.
    P again snaps the camera back to the player and resumes. Esc is ignored while in photo mode.
 
-# Sound, particles, best time
+# Landing page
 
-10. GameAudio.cs: all sounds synthesized at startup (no audio files). Shotgun blast, target hit,
-    looping 3D hum on each laser gate (louder up close), win jingle. Audio pauses with menus/photo mode;
-    the win jingle ignores the pause so it plays over the win screen.
-11. GameEffects.cs: ParticleSystems built in code. Muzzle flash (particles + 0.05 s point light),
-    sparks where shots land (orange on walls, red on targets), bigger burst when a target dies.
-12. Best time: saved with PlayerPrefs. Main menu shows it (with a RESET BEST button); win screen shows
-    "NEW BEST TIME!" when you beat it.
+10. LandingPage.cs: new main menu. Title with chromatic split + periodic glitch, staggered fade/slide intro, angular
+    (chamfered) menu buttons with accent-colour highlight, operation brief card (live hostile count), HUD corner brackets,
+    scrolling warning ticker, scanlines and vignette. Mouse hover/click and keyboard (W/S or arrows + Enter) both work.
+11. MenuCameraRig.cs: while the main menu is open, a second camera flies a looping spline through the actual level.
+    Player camera, weapon and HUD are hidden until the run starts, then control returns to the player camera.
+12. UiArt.cs: procedural UI sprites (gradient, vignette, scanlines, 9-sliced chamfer) so no imported art is needed.
+13. LandingButton.cs: forwards pointer hover/click to the page.
+14. GameMenu.BuildMainMenu now just calls LandingPage.Build(). PrototypeBootstrap.BuildMenus also creates the camera rig.
+    Menu animation uses unscaled time because Time.timeScale is 0 while any menu is open.
+
+# Dash and momentum
+
+- PrototypePlayer: Left Ctrl dash (burst in the steering direction, or forward with no input). 2 charges, one regained
+  every 1.4s; air dashes cancel the fall. Dash speed becomes "momentum", separate from the shotgun's impulse.
+- Bunny hop: momentum is only worn down by ground friction after a short window (0.12s) following landing or the end of a
+  dash. Jump inside the window (jump presses are buffered 0.15s early) and ~92% of the speed carries into the air, where
+  drag is very light. Jump late and the speed is gone. Hitting a wall slides along it instead of stopping dead.
+- HUD: dash charge pips at the bottom centre. Controls screen, instruction line and README updated.
+- Tunables (public fields on PrototypePlayer): dashSpeed, dashDuration, maxDashCharges, dashRechargeTime, bhopWindow,
+  jumpBuffer, bhopRetention, groundFriction, airDrag.
+
+# Double jump
+
+- PrototypePlayer: one extra jump in the air (Space), refilled on landing. It cancels the fall, keeps all dash/bunny-hop
+  momentum, and ends a dash's glide. Tunables: maxAirJumps, doubleJumpHeight.
+- A jump press made just above the ground (a raycast check) is left in the buffer so it becomes a bunny hop on landing
+  instead of being spent as a double jump.
