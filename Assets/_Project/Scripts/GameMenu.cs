@@ -33,6 +33,10 @@ public class GameMenu : MonoBehaviour
     private GameObject winPanel;
     private GameObject controlsPanel;
     private Text winStatsText;
+    private Text bestScoreText;
+
+    // Saved on this computer between play sessions.
+    private const string BestScoreKey = "VectorRun_BestScore";
 
     private float runStartTime;
     private int deaths;
@@ -121,14 +125,58 @@ public class GameMenu : MonoBehaviour
         float gapBonus = recoilBonus ? SecondsSavedByRecoil : 0f;
         float score = Mathf.Max(0f, RunTime - destroyed * SecondsSavedPerKill - gapBonus);
 
+        // Best score is saved on this computer between sessions. Lower is better.
+        float best = GetBestScore();
+        bool newBest = best <= 0f || score < best;
+
+        if (newBest)
+        {
+            PlayerPrefs.SetFloat(BestScoreKey, score);
+            PlayerPrefs.Save();
+            best = score;
+        }
+
         winStatsText.text =
+            (newBest ? "NEW BEST SCORE!\n" : "") +
             "Time   " + FormatTime(RunTime) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
             "Resets   " + deaths + "\n" +
             "Recoil bonus   " + (recoilBonus ? "-" + gapBonus + " s" : "none") + "\n" +
-            "Score   " + FormatTime(score);
+            "Score   " + FormatTime(score) + "\n" +
+            "Best score   " + FormatTime(best);
+
+        winStatsText.color = newBest
+            ? new Color(1f, 0.85f, 0.3f)
+            : Color.white;
 
         SetState(State.Won);
+
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.PlayWin();
+    }
+
+    // 0 means no run has been finished yet.
+    public static float GetBestScore()
+    {
+        return PlayerPrefs.GetFloat(BestScoreKey, 0f);
+    }
+
+    private void ResetBestScore()
+    {
+        PlayerPrefs.DeleteKey(BestScoreKey);
+        PlayerPrefs.Save();
+        RefreshBestScoreLabel();
+    }
+
+    private void RefreshBestScoreLabel()
+    {
+        if (bestScoreText == null)
+            return;
+
+        float best = GetBestScore();
+        bestScoreText.text = best > 0f
+            ? "BEST SCORE   " + FormatTime(best)
+            : "BEST SCORE   --:--";
     }
 
     private void Restart()
@@ -168,6 +216,10 @@ public class GameMenu : MonoBehaviour
 
         // Freeze the world (enemies, obstacles, timer) while any menu is up.
         Time.timeScale = playing ? 1f : 0f;
+        GameAudio.SetPaused(!playing);
+
+        if (state == State.MainMenu)
+            RefreshBestScoreLabel();
 
         Cursor.visible = !playing;
         Cursor.lockState = playing
@@ -200,13 +252,40 @@ public class GameMenu : MonoBehaviour
         // The landing page lives in LandingPage.cs; GameMenu only supplies
         // the actions and tells it when keyboard input should be ignored
         // (the controls panel opens on top of it).
-        return LandingPage.Build(
+        GameObject panel = LandingPage.Build(
             transform,
             font,
             StartRun,
             () => controlsPanel.SetActive(true),
             Quit,
             () => controlsPanel != null && controlsPanel.activeSelf);
+
+        AddBestScore(panel.transform);
+        return panel;
+    }
+
+    // Best score + a small reset button, tucked under the landing page's
+    // OPERATION BRIEF card on the right side of the screen.
+    private void AddBestScore(Transform panel)
+    {
+        bestScoreText = CreateLabel(panel, "BestScore", "", 20,
+            new Color(1f, 0.72f, 0.2f), Vector2.zero, new Vector2(330f, 30f));
+        bestScoreText.alignment = TextAnchor.MiddleLeft;
+        PlaceRight(bestScoreText.rectTransform, new Vector2(-64f, -128f), new Vector2(330f, 30f));
+
+        Button reset = CreateButton(panel, "RESET BEST", Vector2.zero, ResetBestScore);
+        PlaceRight(reset.GetComponent<RectTransform>(), new Vector2(-64f, -168f), new Vector2(150f, 32f));
+        reset.GetComponentInChildren<Text>().fontSize = 16;
+
+        RefreshBestScoreLabel();
+    }
+
+    // Anchors a rect to the right-middle of the screen, like the brief card.
+    private static void PlaceRight(RectTransform rect, Vector2 position, Vector2 size)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
     }
 
     private GameObject BuildPauseMenu()
@@ -234,10 +313,10 @@ public class GameMenu : MonoBehaviour
             new Color(1f, 0.72f, 0.2f), new Vector2(0f, 170f), new Vector2(1000f, 80f));
 
         winStatsText = CreateLabel(panel.transform, "Stats", "", 24,
-            Color.white, new Vector2(0f, 60f), new Vector2(700f, 150f));
+            Color.white, new Vector2(0f, 35f), new Vector2(700f, 200f));
 
-        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -60f), Restart);
-        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -130f), BackToMainMenu);
+        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -110f), Restart);
+        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -180f), BackToMainMenu);
 
         return panel;
     }

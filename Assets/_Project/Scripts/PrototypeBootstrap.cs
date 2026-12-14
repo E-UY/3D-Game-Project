@@ -22,6 +22,8 @@ public class PrototypeBootstrap : MonoBehaviour
     private PlayerHealth playerHealth;
     private GameObject weaponObject;
     private GameObject hudCanvasObject;
+    private Transform muzzlePoint;
+    private int laserGateCount;
 
     private void Awake()
     {
@@ -40,6 +42,7 @@ public class PrototypeBootstrap : MonoBehaviour
 
         BuildEnvironment();
         BuildPlayer();
+        BuildAudioAndEffects();
         BuildEnemies();
         BuildGoal();
         BuildObstacles();
@@ -582,6 +585,45 @@ public class PrototypeBootstrap : MonoBehaviour
         weaponObject = weapon;
 
         BuildWeaponModel(weapon.transform);
+
+        // Front of the barrel: where the muzzle flash comes out.
+        GameObject muzzle = new GameObject("Muzzle");
+        muzzle.transform.SetParent(weapon.transform, false);
+        muzzle.transform.localPosition = FindMuzzlePosition(weapon.transform);
+        muzzlePoint = muzzle.transform;
+    }
+
+    // Measures the gun model and returns the tip of the barrel (the front-most
+    // point, centered), in the weapon's local space. Works for whatever model
+    // BuildWeaponModel loaded, so swapping the gun keeps the flash in place.
+    private static Vector3 FindMuzzlePosition(Transform weapon)
+    {
+        Renderer[] renderers = weapon.GetComponentsInChildren<Renderer>();
+
+        if (renderers.Length == 0)
+            return new Vector3(0f, 0f, 0.36f);
+
+        Vector3 min = Vector3.one * float.MaxValue;
+        Vector3 max = Vector3.one * float.MinValue;
+
+        foreach (Renderer r in renderers)
+        {
+            Bounds b = r.bounds;
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = new Vector3(
+                    (i & 1) == 0 ? b.min.x : b.max.x,
+                    (i & 2) == 0 ? b.min.y : b.max.y,
+                    (i & 4) == 0 ? b.min.z : b.max.z);
+
+                Vector3 local = weapon.InverseTransformPoint(corner);
+                min = Vector3.Min(min, local);
+                max = Vector3.Max(max, local);
+            }
+        }
+
+        return new Vector3((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f, max.z);
     }
 
     // The gun the player sees. To move or turn it, open the prefab in
@@ -713,6 +755,18 @@ public class PrototypeBootstrap : MonoBehaviour
         goal.AddComponent<GoalTrigger>();
     }
 
+    private void BuildAudioAndEffects()
+    {
+        GameObject audioObject = new GameObject("GameAudio");
+        audioObject.transform.SetParent(world);
+        audioObject.AddComponent<GameAudio>();
+
+        GameObject effectsObject = new GameObject("GameEffects");
+        effectsObject.transform.SetParent(world);
+        GameEffects effects = effectsObject.AddComponent<GameEffects>();
+        effects.Setup(muzzlePoint);
+    }
+
     private void BuildObstacles()
     {
         // Laser gate sweeping across the movement corridor.
@@ -800,6 +854,12 @@ public class PrototypeBootstrap : MonoBehaviour
 
         // The glow flickers together with the beams.
         AnimationFactory.PlayLooping(glow, AnimationFactory.CreateLightPulseClip(objectName + "_Flicker", 2f, 4f, 0.22f));
+
+        // Each gate hums at a slightly different pitch so they're easy to tell apart.
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.AttachLaserHum(gate, 0.92f + 0.08f * laserGateCount);
+
+        laserGateCount++;
 
         AnimationFactory.PlayLooping(
             gate,
