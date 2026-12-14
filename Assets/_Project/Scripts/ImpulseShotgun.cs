@@ -42,6 +42,12 @@ public class ImpulseShotgun : MonoBehaviour
 
         Debug.DrawRay(origin, direction * range, Color.cyan, 0.2f);
 
+        if (GameAudio.Instance != null)
+            GameAudio.Instance.PlayShot();
+
+        if (GameEffects.Instance != null)
+            GameEffects.Instance.MuzzleFlash();
+
         // Only a hit can hurt something. The push below happens on every
         // shot, so the gun also works over empty space like the gap.
         if (Physics.Raycast(
@@ -73,6 +79,12 @@ public class ImpulseShotgun : MonoBehaviour
     {
         TargetHealth target =
             hit.collider.GetComponentInParent<TargetHealth>();
+
+        if (GameEffects.Instance != null)
+            GameEffects.Instance.HitSparks(hit.point, hit.normal, target != null);
+
+        if (target != null && GameAudio.Instance != null)
+            GameAudio.Instance.PlayHit();
 
         if (target != null)
         {
