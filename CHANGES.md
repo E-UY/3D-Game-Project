@@ -60,3 +60,14 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
   momentum, and ends a dash's glide. Tunables: maxAirJumps, doubleJumpHeight.
 - A jump press made just above the ground (a raycast check) is left in the buffer so it becomes a bunny hop on landing
   instead of being spent as a double jump.
+
+# Sound, particles, best score
+
+- GameAudio.cs: all sounds synthesized at startup (no audio files). Shotgun blast, target hit,
+  looping 3D hum on each laser gate (louder up close), cyberpunk win sting. Audio pauses with menus/photo mode;
+  the win sting ignores the pause so it plays over the win screen.
+- GameEffects.cs: ParticleSystems built in code. Muzzle flash (particles + 0.05 s point light) at the
+  barrel tip (measured from the gun model at startup), sparks where shots land (orange on walls,
+  red on targets), bigger burst when a target dies.
+- Best score: lowest score saved with PlayerPrefs. Shown under the landing page's brief card (with a
+  RESET BEST button) and on the win screen, which says "NEW BEST SCORE!" when you beat it.

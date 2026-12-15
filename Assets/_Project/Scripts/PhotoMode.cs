@@ -89,6 +89,7 @@ public class PhotoMode : MonoBehaviour
         // Freeze enemies, laser gates (animation clips) and the run timer.
         savedTimeScale = Time.timeScale;
         Time.timeScale = 0f;
+        GameAudio.SetPaused(true);
 
         Transform cam = playerCamera.transform;
         originalParent = cam.parent;
@@ -125,6 +126,7 @@ public class PhotoMode : MonoBehaviour
         SetVisible(hintObject, false);
 
         Time.timeScale = savedTimeScale;
+        GameAudio.SetPaused(false);
     }
 
     private void Fly(Keyboard keyboard)

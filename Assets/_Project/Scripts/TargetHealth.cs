@@ -42,6 +42,11 @@ public class TargetHealth : MonoBehaviour
         }
 
         if (health <= 0f)
+        {
+            if (GameEffects.Instance != null)
+                GameEffects.Instance.DeathBurst(transform.position);
+
             Destroy(gameObject);
+        }
     }
 }
