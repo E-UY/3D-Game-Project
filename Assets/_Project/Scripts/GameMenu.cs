@@ -32,11 +32,12 @@ public class GameMenu : MonoBehaviour
     private GameObject pausePanel;
     private GameObject winPanel;
     private GameObject controlsPanel;
+    private GameObject audioPanel;
     private Text winStatsText;
-    private Text bestScoreText;
-
-    // Saved on this computer between play sessions.
-    private const string BestScoreKey = "VectorRun_BestScore";
+    private Slider masterSlider;
+    private Slider musicSlider;
+    private Text masterValueText;
+    private Text musicValueText;
 
     private float runStartTime;
     private int deaths;
@@ -54,6 +55,7 @@ public class GameMenu : MonoBehaviour
         pausePanel = BuildPauseMenu();
         winPanel = BuildWinScreen();
         controlsPanel = BuildControlsPanel();
+        audioPanel = BuildAudioPanel();
 
         if (skipMainMenuOnce)
         {
@@ -80,6 +82,12 @@ public class GameMenu : MonoBehaviour
         if (controlsPanel.activeSelf)
         {
             controlsPanel.SetActive(false);
+            return;
+        }
+
+        if (audioPanel.activeSelf)
+        {
+            audioPanel.SetActive(false);
             return;
         }
 
@@ -125,58 +133,14 @@ public class GameMenu : MonoBehaviour
         float gapBonus = recoilBonus ? SecondsSavedByRecoil : 0f;
         float score = Mathf.Max(0f, RunTime - destroyed * SecondsSavedPerKill - gapBonus);
 
-        // Best score is saved on this computer between sessions. Lower is better.
-        float best = GetBestScore();
-        bool newBest = best <= 0f || score < best;
-
-        if (newBest)
-        {
-            PlayerPrefs.SetFloat(BestScoreKey, score);
-            PlayerPrefs.Save();
-            best = score;
-        }
-
         winStatsText.text =
-            (newBest ? "NEW BEST SCORE!\n" : "") +
             "Time   " + FormatTime(RunTime) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
             "Resets   " + deaths + "\n" +
             "Recoil bonus   " + (recoilBonus ? "-" + gapBonus + " s" : "none") + "\n" +
-            "Score   " + FormatTime(score) + "\n" +
-            "Best score   " + FormatTime(best);
-
-        winStatsText.color = newBest
-            ? new Color(1f, 0.85f, 0.3f)
-            : Color.white;
+            "Score   " + FormatTime(score);
 
         SetState(State.Won);
-
-        if (GameAudio.Instance != null)
-            GameAudio.Instance.PlayWin();
-    }
-
-    // 0 means no run has been finished yet.
-    public static float GetBestScore()
-    {
-        return PlayerPrefs.GetFloat(BestScoreKey, 0f);
-    }
-
-    private void ResetBestScore()
-    {
-        PlayerPrefs.DeleteKey(BestScoreKey);
-        PlayerPrefs.Save();
-        RefreshBestScoreLabel();
-    }
-
-    private void RefreshBestScoreLabel()
-    {
-        if (bestScoreText == null)
-            return;
-
-        float best = GetBestScore();
-        bestScoreText.text = best > 0f
-            ? "BEST SCORE   " + FormatTime(best)
-            : "BEST SCORE   --:--";
     }
 
     private void Restart()
@@ -211,15 +175,12 @@ public class GameMenu : MonoBehaviour
         pausePanel.SetActive(state == State.Paused);
         winPanel.SetActive(state == State.Won);
         controlsPanel.SetActive(false);
+        audioPanel.SetActive(false);
 
         bool playing = state == State.Playing;
 
         // Freeze the world (enemies, obstacles, timer) while any menu is up.
         Time.timeScale = playing ? 1f : 0f;
-        GameAudio.SetPaused(!playing);
-
-        if (state == State.MainMenu)
-            RefreshBestScoreLabel();
 
         Cursor.visible = !playing;
         Cursor.lockState = playing
@@ -252,40 +213,15 @@ public class GameMenu : MonoBehaviour
         // The landing page lives in LandingPage.cs; GameMenu only supplies
         // the actions and tells it when keyboard input should be ignored
         // (the controls panel opens on top of it).
-        GameObject panel = LandingPage.Build(
+        return LandingPage.Build(
             transform,
             font,
             StartRun,
-            () => controlsPanel.SetActive(true),
+            ShowControls,
+            ShowAudio,
             Quit,
-            () => controlsPanel != null && controlsPanel.activeSelf);
-
-        AddBestScore(panel.transform);
-        return panel;
-    }
-
-    // Best score + a small reset button, tucked under the landing page's
-    // OPERATION BRIEF card on the right side of the screen.
-    private void AddBestScore(Transform panel)
-    {
-        bestScoreText = CreateLabel(panel, "BestScore", "", 20,
-            new Color(1f, 0.72f, 0.2f), Vector2.zero, new Vector2(330f, 30f));
-        bestScoreText.alignment = TextAnchor.MiddleLeft;
-        PlaceRight(bestScoreText.rectTransform, new Vector2(-64f, -128f), new Vector2(330f, 30f));
-
-        Button reset = CreateButton(panel, "RESET BEST", Vector2.zero, ResetBestScore);
-        PlaceRight(reset.GetComponent<RectTransform>(), new Vector2(-64f, -168f), new Vector2(150f, 32f));
-        reset.GetComponentInChildren<Text>().fontSize = 16;
-
-        RefreshBestScoreLabel();
-    }
-
-    // Anchors a rect to the right-middle of the screen, like the brief card.
-    private static void PlaceRight(RectTransform rect, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
+            () => (controlsPanel != null && controlsPanel.activeSelf) ||
+                  (audioPanel != null && audioPanel.activeSelf));
     }
 
     private GameObject BuildPauseMenu()
@@ -298,9 +234,9 @@ public class GameMenu : MonoBehaviour
         CreateButton(panel.transform, "RESUME", new Vector2(0f, 40f),
             () => SetState(State.Playing));
         CreateButton(panel.transform, "RESTART", new Vector2(0f, -30f), Restart);
-        CreateButton(panel.transform, "CONTROLS", new Vector2(0f, -100f),
-            () => controlsPanel.SetActive(true));
-        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -170f), BackToMainMenu);
+        CreateButton(panel.transform, "CONTROLS", new Vector2(0f, -100f), ShowControls);
+        CreateButton(panel.transform, "AUDIO", new Vector2(0f, -170f), ShowAudio);
+        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -240f), BackToMainMenu);
 
         return panel;
     }
@@ -313,10 +249,10 @@ public class GameMenu : MonoBehaviour
             new Color(1f, 0.72f, 0.2f), new Vector2(0f, 170f), new Vector2(1000f, 80f));
 
         winStatsText = CreateLabel(panel.transform, "Stats", "", 24,
-            Color.white, new Vector2(0f, 35f), new Vector2(700f, 200f));
+            Color.white, new Vector2(0f, 60f), new Vector2(700f, 150f));
 
-        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -110f), Restart);
-        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -180f), BackToMainMenu);
+        CreateButton(panel.transform, "PLAY AGAIN", new Vector2(0f, -60f), Restart);
+        CreateButton(panel.transform, "MAIN MENU", new Vector2(0f, -130f), BackToMainMenu);
 
         return panel;
     }
@@ -345,6 +281,139 @@ public class GameMenu : MonoBehaviour
             () => panel.SetActive(false));
 
         return panel;
+    }
+
+    private GameObject BuildAudioPanel()
+    {
+        GameObject panel = CreatePanel("AudioSettings", new Color(0f, 0f, 0f, 0.92f));
+
+        CreateLabel(panel.transform, "Title", "AUDIO SETTINGS", 44,
+            new Color(0.05f, 0.8f, 1f), new Vector2(0f, 190f), new Vector2(700f, 70f));
+
+        CreateLabel(panel.transform, "Description",
+            "Adjust the overall game volume and the looping soundtrack.",
+            20, Color.white, new Vector2(0f, 140f), new Vector2(900f, 34f));
+
+        float master = MusicManager.Instance != null
+            ? MusicManager.Instance.MasterVolume
+            : 1f;
+        float music = MusicManager.Instance != null
+            ? MusicManager.Instance.MusicVolume
+            : 0.45f;
+
+        masterSlider = CreateVolumeSlider(
+            panel.transform,
+            "MASTER VOLUME",
+            new Vector2(0f, 70f),
+            master,
+            value => MusicManager.Instance?.SetMasterVolume(value),
+            out masterValueText);
+
+        musicSlider = CreateVolumeSlider(
+            panel.transform,
+            "MUSIC VOLUME",
+            new Vector2(0f, -20f),
+            music,
+            value => MusicManager.Instance?.SetMusicVolume(value),
+            out musicValueText);
+
+        CreateLabel(panel.transform, "Credit",
+            "MUSIC  //  KARL CASEY @ WHITE BAT AUDIO",
+            16, new Color(0.62f, 0.72f, 0.9f),
+            new Vector2(0f, -115f), new Vector2(900f, 30f));
+
+        CreateButton(panel.transform, "BACK", new Vector2(0f, -190f),
+            () => panel.SetActive(false));
+
+        return panel;
+    }
+
+    private Slider CreateVolumeSlider(
+        Transform parent,
+        string label,
+        Vector2 position,
+        float initialValue,
+        UnityEngine.Events.UnityAction<float> onChanged,
+        out Text valueText)
+    {
+        CreateLabel(parent, "Label_" + label, label, 20, Color.white,
+            new Vector2(-315f, position.y), new Vector2(180f, 40f));
+
+        Text valueLabel = CreateLabel(parent, "Value_" + label, "",
+            18, new Color(0.05f, 0.8f, 1f),
+            new Vector2(255f, position.y), new Vector2(80f, 40f));
+        valueText = valueLabel;
+
+        GameObject sliderObject = new GameObject("Slider_" + label);
+        sliderObject.transform.SetParent(parent, false);
+
+        Image background = sliderObject.AddComponent<Image>();
+        background.color = new Color(0.04f, 0.06f, 0.13f, 0.95f);
+
+        RectTransform sliderRect = sliderObject.GetComponent<RectTransform>();
+        sliderRect.anchorMin = sliderRect.anchorMax = sliderRect.pivot = new Vector2(0.5f, 0.5f);
+        sliderRect.anchoredPosition = position;
+        sliderRect.sizeDelta = new Vector2(430f, 24f);
+
+        Slider slider = sliderObject.AddComponent<Slider>();
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.wholeNumbers = false;
+        slider.direction = Slider.Direction.LeftToRight;
+
+        GameObject fillObject = new GameObject("Fill");
+        fillObject.transform.SetParent(sliderObject.transform, false);
+        Image fillImage = fillObject.AddComponent<Image>();
+        fillImage.color = new Color(0.05f, 0.8f, 1f, 0.9f);
+        fillImage.raycastTarget = false;
+
+        RectTransform fillRect = fillObject.GetComponent<RectTransform>();
+        fillRect.anchorMin = new Vector2(0f, 0.2f);
+        fillRect.anchorMax = new Vector2(1f, 0.8f);
+        fillRect.offsetMin = new Vector2(8f, 0f);
+        fillRect.offsetMax = new Vector2(-8f, 0f);
+        slider.fillRect = fillRect;
+
+        GameObject handleObject = new GameObject("Handle");
+        handleObject.transform.SetParent(sliderObject.transform, false);
+        Image handleImage = handleObject.AddComponent<Image>();
+        handleImage.color = Color.white;
+
+        RectTransform handleRect = handleObject.GetComponent<RectTransform>();
+        handleRect.anchorMin = new Vector2(0f, 0.5f);
+        handleRect.anchorMax = new Vector2(0f, 0.5f);
+        handleRect.pivot = new Vector2(0.5f, 0.5f);
+        handleRect.sizeDelta = new Vector2(22f, 32f);
+        slider.handleRect = handleRect;
+        slider.targetGraphic = handleImage;
+
+        slider.onValueChanged.AddListener(value =>
+        {
+            onChanged?.Invoke(value);
+            valueLabel.text = Mathf.RoundToInt(value * 100f) + "%";
+        });
+        slider.value = Mathf.Clamp01(initialValue);
+        valueLabel.text = Mathf.RoundToInt(slider.value * 100f) + "%";
+
+        return slider;
+    }
+
+    private void ShowControls()
+    {
+        if (audioPanel != null)
+            audioPanel.SetActive(false);
+
+        if (controlsPanel != null)
+            controlsPanel.SetActive(true);
+    }
+
+    private void ShowAudio()
+    {
+        if (controlsPanel != null)
+            controlsPanel.SetActive(false);
+
+        if (audioPanel != null)
+            audioPanel.SetActive(true);
     }
 
     private GameObject CreatePanel(string name, Color background)

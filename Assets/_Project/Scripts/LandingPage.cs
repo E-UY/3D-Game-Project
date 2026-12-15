@@ -91,6 +91,7 @@ public class LandingPage : MonoBehaviour
         Font font,
         UnityAction onPlay,
         UnityAction onControls,
+        UnityAction onAudio,
         UnityAction onQuit,
         System.Func<bool> inputBlocked)
     {
@@ -98,7 +99,7 @@ public class LandingPage : MonoBehaviour
         Stretch(root);
 
         LandingPage page = root.gameObject.AddComponent<LandingPage>();
-        page.Construct(font, onPlay, onControls, onQuit, inputBlocked);
+        page.Construct(font, onPlay, onControls, onAudio, onQuit, inputBlocked);
 
         return root.gameObject;
     }
@@ -133,6 +134,7 @@ public class LandingPage : MonoBehaviour
         Font menuFont,
         UnityAction onPlay,
         UnityAction onControls,
+        UnityAction onAudio,
         UnityAction onQuit,
         System.Func<bool> blocked)
     {
@@ -212,7 +214,8 @@ public class LandingPage : MonoBehaviour
         // --- Menu buttons ---
         AddMenuItem(root, "01", "PLAY", Cyan, new Vector2(88f, -50f), onPlay);
         AddMenuItem(root, "02", "CONTROLS", Cyan, new Vector2(88f, -114f), onControls);
-        AddMenuItem(root, "03", "QUIT", Magenta, new Vector2(88f, -178f), onQuit);
+        AddMenuItem(root, "03", "AUDIO", Amber, new Vector2(88f, -178f), onAudio);
+        AddMenuItem(root, "04", "QUIT", Magenta, new Vector2(88f, -242f), onQuit);
 
         // --- Mission card, right side ---
         BuildMissionCard(root);

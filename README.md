@@ -50,6 +50,11 @@ There are two ways across the gap: dash in the air, or launch yourself with shot
 - Muzzle flash (particles + light), hit sparks, and a burst when targets are destroyed
 - Best time saved between sessions, shown on the main menu and win screen ("NEW BEST TIME!")
 
+## Music credit
+
+Looping music: "Vigilante" by Karl Casey @ White Bat Audio.
+Use the AUDIO menu to adjust master and music volume.
+
 ## GitHub setup
 
 The repository root is this folder. Use GitHub Desktop or the command line:

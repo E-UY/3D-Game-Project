@@ -63,6 +63,10 @@ public class PrototypeBootstrap : MonoBehaviour
         // A soft glow around the lasers, pillars, arrows and moon.
         world.gameObject.AddComponent<GlowEffect>();
 
+        // The music manager loads the supplied track from Resources and
+        // starts it after the runtime-built scene is ready.
+        world.gameObject.AddComponent<MusicManager>();
+
         BuildHud();
         BuildMenus();
     }
