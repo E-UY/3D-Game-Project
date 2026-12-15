@@ -47,6 +47,11 @@ There are two ways across the gap: dash in the air, or launch yourself with shot
 - Moving obstacles: three animated laser gates that damage and knock back the player
 - HUD timer and hostiles counter
 
+## Music credit
+
+Looping music: "Vigilante" by Karl Casey @ White Bat Audio.
+Use the AUDIO menu to adjust master and music volume.
+
 ## GitHub setup
 
 The repository root is this folder. Use GitHub Desktop or the command line:
