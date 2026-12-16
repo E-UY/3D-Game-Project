@@ -153,7 +153,7 @@ public class GameMenu : MonoBehaviour
             "Time   " + FormatTime(RunTime) + "\n" +
             "Hostiles destroyed   " + destroyed + " / " + hostilesAtStart + "\n" +
             "Resets   " + deaths + "\n" +
-            "Recoil bonus   " + (recoilBonus ? "-" + gapBonus + " s" : "none") + "\n" +
+            "Recoil bonus   " + (recoilBonus ? gapBonus + " s saved" : "none") + "\n" +
             "Score   " + FormatTime(score) + "\n" +
             "Best score   " + FormatTime(best);
 

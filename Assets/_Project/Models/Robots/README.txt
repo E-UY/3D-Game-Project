@@ -10,8 +10,8 @@ From:     Sci-Fi Essentials Kit (Standard, free) by Quaternius
 License:  CC0 1.0 (public domain), free to use in any project.
 
 Our changes:
-- T_Drone_Red.png: the kit's orange parts turned red.
-  Red targets give points. DroneRed.mat makes the eye glow red.
+- T_Drone_Cyan.png: the kit's orange parts turned cyan.
+  Cyan is good for you: targets give points. DroneCyan.mat makes the eye glow cyan.
 - T_Chaser_Magenta.png: the orange parts turned magenta, because
   magenta means danger. ChaserMagenta.mat also darkens the shell
   to gunmetal and makes the lights glow magenta.

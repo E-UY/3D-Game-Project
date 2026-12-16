@@ -3,8 +3,8 @@ using UnityEngine;
 // Muzzle flash and hit particles, built in code with Unity's ParticleSystem.
 //
 //   MuzzleFlash()        - bright burst + quick light flash at the shotgun barrel
-//   HitSparks(point, n)  - sparks where a shot lands (orange on walls, red on targets)
-//   DeathBurst(point)    - bigger red burst when a target is destroyed
+//   HitSparks(point, n)  - sparks where a shot lands (orange on walls, cyan on targets)
+//   DeathBurst(point)    - bigger cyan burst when a target is destroyed
 //
 // Particles use game time, so they freeze in pause and photo mode.
 public class GameEffects : MonoBehaviour
@@ -21,7 +21,7 @@ public class GameEffects : MonoBehaviour
     private Material particleMaterial;
 
     private static readonly Color SparkColor = new Color(1f, 0.6f, 0.15f);
-    private static readonly Color TargetColor = new Color(1f, 0.1f, 0.3f);
+    private static readonly Color TargetColor = new Color(0.05f, 0.8f, 1f);
 
     private void Awake()
     {
@@ -105,7 +105,7 @@ public class GameEffects : MonoBehaviour
 
         // Two overlapping bursts for a fuller "pop".
         Emit(hitParticles, point, Vector3.up, 30, TargetColor);
-        Emit(hitParticles, point, Vector3.down, 20, new Color(1f, 0.85f, 0.9f));
+        Emit(hitParticles, point, Vector3.down, 20, new Color(0.8f, 0.97f, 1f));
     }
 
     // ---------- Building ----------

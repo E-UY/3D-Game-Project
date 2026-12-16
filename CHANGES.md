@@ -68,6 +68,6 @@ New scripts: GameMenu.cs, AnimationFactory.cs, LaserGate.cs, WeaponRecoil.cs.
   the win sting ignores the pause so it plays over the win screen.
 - GameEffects.cs: ParticleSystems built in code. Muzzle flash (particles + 0.05 s point light) at the
   barrel tip (measured from the gun model at startup), sparks where shots land (orange on walls,
-  red on targets), bigger burst when a target dies.
+  cyan on targets), bigger burst when a target dies.
 - Best score: lowest score saved with PlayerPrefs. Shown under the landing page's brief card (with a
   RESET BEST button) and on the win screen, which says "NEW BEST SCORE!" when you beat it.

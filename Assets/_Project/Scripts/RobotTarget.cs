@@ -1,9 +1,9 @@
 using UnityEngine;
 
-// Makes a shooting target look like a floating red robot drone.
+// Makes a shooting target look like a floating cyan robot drone.
 // Model: "Enemy_EyeDrone" from Quaternius' Sci-Fi Essentials Kit (CC0).
 //
-// Red = a target that gives you points (magenta stays "danger").
+// Cyan = good for you: targets give points (magenta stays "danger").
 //
 // Only the look changes. The target keeps its capsule collider,
 // Rigidbody and TargetHealth, so shooting works exactly like before.
@@ -12,7 +12,7 @@ using UnityEngine;
 // and then removes itself.
 public class RobotTarget : MonoBehaviour
 {
-    private static readonly Color TargetRed = new Color(1f, 0.02f, 0.02f);
+    private static readonly Color TargetCyan = new Color(0.05f, 0.8f, 1f);
 
     // Clip names inside the model file.
     private const string Idle = "Rig|Idle";
@@ -63,13 +63,13 @@ public class RobotTarget : MonoBehaviour
         mesh.updateWhenOffscreen = true;
         AnimationFactory.Glow(mesh.gameObject, 0.6f, 1.6f, 1.6f, Random.Range(0f, 1.6f));
 
-        // Red light under the drone, so it lights the floor and reads as floating.
+        // Cyan light under the drone, so it lights the floor and reads as floating.
         GameObject lightObject = new GameObject("HoverLight");
         lightObject.transform.SetParent(hover, false);
         lightObject.transform.localPosition = new Vector3(0f, -0.7f, 0f);
         robot.hoverLight = lightObject.AddComponent<Light>();
         robot.hoverLight.type = LightType.Point;
-        robot.hoverLight.color = TargetRed;
+        robot.hoverLight.color = TargetCyan;
         robot.hoverLight.range = 3.5f;
         // "Important": always drawn at full quality, so Unity's limit of
         // 4 full-quality lights per surface can't hide it.
@@ -182,7 +182,7 @@ public class RobotTarget : MonoBehaviour
     }
 
     // Jolts (the model's Hit clip), swells, then shrinks away with a
-    // bright red flash. Both are Unity animation clips.
+    // bright cyan flash. Both are Unity animation clips.
     private void PlayDestroyed()
     {
         destroyed = true;

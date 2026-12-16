@@ -30,7 +30,7 @@ The project uses GitHub through normal Git/GitHub Desktop workflows and does not
 - Escape: pause menu
 - P: photo mode (freezes the game; fly the camera with WASD + mouse, Space/Ctrl up/down, Shift fast, H hides the hint, P again to exit)
 
-There are two ways across the gap: dash in the air, or launch yourself with shotgun recoil. You only get one shot over the gap. Recoil is harder and takes 5 seconds off your score. Shoot red targets to destroy them. Dodge the magenta laser gates. Reach the yellow extraction zone.
+There are two ways across the gap: dash in the air, or launch yourself with shotgun recoil. You only get one shot over the gap. Recoil is harder and takes 5 seconds off your score. Shoot cyan targets to destroy them. Dodge the magenta laser gates. Reach the yellow extraction zone.
 
 ## Prototype contents
 

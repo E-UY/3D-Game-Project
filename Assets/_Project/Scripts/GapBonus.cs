@@ -113,7 +113,7 @@ public class GapBonus : MonoBehaviour
         if (GameMenu.Instance != null)
             GameMenu.Instance.AwardRecoilBonus();
 
-        Say("RECOIL CROSSING  -" + GameMenu.SecondsSavedByRecoil + " SECONDS");
+        Say("RECOIL BONUS!  " + GameMenu.SecondsSavedByRecoil + " SECONDS SAVED");
     }
 
     private void Say(string message)

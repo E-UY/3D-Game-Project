@@ -738,7 +738,7 @@ public class PrototypeBootstrap : MonoBehaviour
         health.maxHealth = healthAmount;
         health.body = body;
 
-        RobotTarget.Build(target, playerController.transform, LoadMaterial("GlowRed"));
+        RobotTarget.Build(target, playerController.transform, LoadMaterial("GlowCyan"));
     }
 
     private void BuildGoal()
