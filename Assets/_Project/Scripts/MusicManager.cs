@@ -41,6 +41,10 @@ public class MusicManager : MonoBehaviour
         musicSource.playOnAwake = false;
         musicSource.spatialBlend = 0f;
         musicSource.volume = musicVolume;
+
+        // Keep the soundtrack playing when game sounds are paused
+        // (pause menu, photo mode, win screen).
+        musicSource.ignoreListenerPause = true;
     }
 
     private void Start()
